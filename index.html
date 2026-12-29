@@ -29,7 +29,7 @@
 <button class="action jump" id="jump"><span class="glyph">⬆</span>ПРЫЖОК<small>Пробел</small></button>
 </div>
 <section class="overlay" id="start">
-<div class="intro"><div class="eyebrow" id="seasonIntro">1997 · v0.20</div><h1>ДВОРЫ<span>90-Х</span></h1><div class="subtitle">До темноты домой не возвращаемся.</div><button class="primary" id="play">ПОБЕЖАЛИ!</button><div class="record" id="startRecord"></div><div class="help" id="offlineStatus" hidden></div><div class="help">Собирай жвачки. Прыгни ещё раз в момент приземления на NPC для усиленного отскока. Перепрыгивай собаку и дворовых соперников. Сторож: два попадания гудроном или один карбид.</div></div>
+<div class="intro"><div class="eyebrow" id="seasonIntro">1997 · v0.22</div><h1>ДВОРЫ<span>90-Х</span></h1><div class="subtitle">До темноты домой не возвращаемся.</div><button class="primary" id="play">ПОБЕЖАЛИ!</button><div class="record" id="startRecord"></div><div class="help" id="offlineStatus" hidden></div><div class="help">Собирай жвачки. Прыгни ещё раз в момент приземления на NPC для усиленного отскока. Перепрыгивай собаку и дворовых соперников. Сторож: два попадания гудроном или один карбид.</div></div>
 </section>
 <section class="overlay" id="paused" hidden><div class="panel"><h2>ПЕРЕДЫШКА</h2><p>Двор подождёт.</p><button class="primary" id="resume">ПРОДОЛЖИТЬ</button><button class="musicToggle" id="musicToggle">МУЗЫКА: ВКЛ</button></div></section>
 <section class="overlay" id="over" hidden><div class="panel"><div class="eyebrow" style="color:#f4c679"><span id="overSeason">ДОМ, ПОДЪЕЗД № 3</span></div><h2>ТЕБЯ МАТЬ ИСКАЛА!</h2><p>«Домой, герой! И коленки помой!»</p><div class="stats"><div><b id="lastDist">0 м</b>дистанция</div><div><b id="lastGums">0</b>жвачек</div></div><div class="record" id="lastCalendar"></div><div class="record bestRun" id="bestRun"></div><button class="primary" id="again">СНОВА ВО ДВОР</button></div></section>
@@ -51,12 +51,12 @@ const SEASONS=[
 ];
 const MONTHS=['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
 const DAYS_PER_MONTH=3;
-let seasonId=2,startMonth=5,daySeconds=25,weatherSeed=1,sceneSeason=-1,seasonPaint=false,calendarBest=0;
+let seasonId=2,startMonth=5,daySeconds=25,weatherSeed=1,sceneSeason=-1,seasonPaint=false,calendarBest=0,bonusPoints=0,gumExtraDebt=0;
 try{calendarBest=Number(localStorage.getItem('dvory90.bestCalendar')||0)}catch{}
 const seasonForMonth=m=>m===11||m<2?0:m<5?1:m<8?2:3;
 function calendarAt(t){
  let days=Math.floor(Math.max(0,t)/daySeconds),months=Math.floor(days/DAYS_PER_MONTH),absolute=startMonth+months,month=absolute%12,years=Math.floor(months/12);
- return {days,months,years,month,year:1997+Math.floor(absolute/12),day:days%DAYS_PER_MONTH+1,season:seasonForMonth(month),points:days*100+months*250+years*1500};
+ return {days,months,years,month,year:1997+Math.floor(absolute/12),day:days%DAYS_PER_MONTH+1,season:seasonForMonth(month),points:days*100+months*250+years*1500+bonusPoints};
 }
 function calendarText(a){return a.days+' д. · '+a.months+' мес. · '+a.years+' г.'}
 function calendarLabel(a){return SEASONS[a.season].name+' · '+MONTHS[a.month]+' '+a.year+' · Д'+a.day}
@@ -513,7 +513,7 @@ function scaffoldArt(c,w,h,r){
 }
 function newPlatform(x,y,w,kind,id,opts={}){
  let p={x,y,w,kind,id,stacks:[],foundationGroup:opts.group||null,role:opts.role||null,joint:opts.joint||null,pipeStyle:opts.pipeStyle||null};let cache=layer(Math.ceil(w)+4,Math.ceil(H-y)+6),c=cache.getContext('2d'),r=seed((id+123)*17843+1997),h=H-y+6;
- if(kind==='scaffold'){scaffoldArt(c,w,h,r);p.cache=cache;return p}if(kind==='ruin'){ruinArt(c,w,h,r);p.cache=cache;return p}if(kind==='woodFence'||kind==='concreteFence'){fenceArt(c,w,h,r,kind==='woodFence');p.cache=cache;return p}if(kind==='yard'){yardArt(c,w,h,r);p.cache=cache;return p}if(kind==='pipe'){p.pipeStyle=p.pipeStyle||PIPE_STYLES[id%PIPE_STYLES.length];pipeArt(c,w,h,r,p.pipeStyle);p.cache=cache;return p}if(kind==='foundation'){foundationArt(c,w,y,p.foundationGroup?.baseY||355,p.role,r);p.cache=cache;return p}if(kind==='garage'){shellArt(c,w,h,r);p.cache=cache;return p}
+ if(kind==='scaffold'){scaffoldArt(c,w,h,r);p.cache=cache;return p}if(kind==='ruin'){if(opts.ruinLayout){foundationArt(c,w,y,H-6,'long',r)}else ruinArt(c,w,h,r);p.cache=cache;return p}if(kind==='woodFence'||kind==='concreteFence'){fenceArt(c,w,h,r,kind==='woodFence');p.cache=cache;return p}if(kind==='yard'){yardArt(c,w,h,r);p.cache=cache;return p}if(kind==='pipe'){p.pipeStyle=p.pipeStyle||PIPE_STYLES[id%PIPE_STYLES.length];pipeArt(c,w,h,r,p.pipeStyle);p.cache=cache;return p}if(kind==='foundation'){foundationArt(c,w,y,p.foundationGroup?.baseY||355,p.role,r);p.cache=cache;return p}if(kind==='garage'){shellArt(c,w,h,r);p.cache=cache;return p}
  const cols=kind==='garage'?['#627c70','#779185','#53675c','#b2bfa5']:kind==='brick'?['#9b795e','#b68d72','#735b4d','#d5b29a']:['#a8a99d','#bebeb0','#767f76','#dee0c7'];
  box(c,0,0,w,h,cols[0]);box(c,0,0,w,5,cols[3]);box(c,0,5,w,3,cols[1]);box(c,0,8,w,2,cols[2]);box(c,0,0,3,h,cols[2]);box(c,w-3,3,3,h,cols[2]);
  if(kind==='garage'){
@@ -536,6 +536,38 @@ function newPlatform(x,y,w,kind,id,opts={}){
  p.cache=cache;return p
 }
 // A slab is a real solid surface. Its own cached pixel-art mesh is independent of the base.
+function makeRuinedStorey(p){
+ let q=p.plan.ruinLayout,r=seed(p.id*8371+1997),up=q.up;
+ const top=up-54,back=layer(Math.ceil(p.w)+4,p.y-top+1),c=back.getContext('2d');
+ for(let xx=0;xx<p.w;xx+=76){
+  let ww=Math.min(76,p.w-xx),hh=p.y-top,broken=18+Math.floor(r()*31);
+  // Only the distant walls and pillars are painted here; no ceiling collision.
+  if(r()<.73){box(c,xx+3,broken,ww-8,hh-broken,'#987d68');for(let yy=broken+4;yy<hh;yy+=9){box(c,xx+3,yy,ww-8,1,'#755f51');for(let bx=(yy%2)*8;bx<ww-10;bx+=16)box(c,xx+3+bx,yy,1,7,'#806653')}
+   for(let wy of [Math.max(4,up-top-35),up-top+23])if(wy+33<hh){box(c,xx+17,wy,ww-34,29,'#4e5852');box(c,xx+17,wy+26,ww-34,3,'#acaa92');box(c,xx+ww*.5,wy,2,26,'#877f6a')}
+  }
+  box(c,xx,Math.max(0,broken-7),6,hh-Math.max(0,broken-7),'#74786f');box(c,xx+1,Math.max(0,broken-7),2,hh-Math.max(0,broken-7),'#ada99a');
+ }
+ // The real ground opening shows through all background layers below the lower floor.
+ p.ruinBack={cache:back,top};
+ for(let a of q.decks){
+  let deck=makePlate(p,p.x+a.offset,a.width,14,up+14,p.id*31+p.stacks.length+1);
+  deck.kind='ruinDeck';deck.oneWay=true;
+ }
+ // One real obstacle on the central deck. The player can land after it
+ // well before the open upper-floor gap.
+ let off=quant(q.entry+q.L*.75),w=quant(q.L*.22),fire=p.x+off>=nextFireX;
+ if(fire){
+  nextFireX=p.x+off+R(9500,16000);
+  makeYardDetail(p,{type:'fireTire',offset:off,width:w,height:I(32,40),baseY:up});
+ }else if(r()<.6)makeJunk(p,{type:r()<.5?'rubble':'tires',offset:off,width:quant(q.L*.31),height:I(23,32),baseY:up});else makePlate(p,p.x+off,quant(q.L*.31),I(23,32),up,p.id*31+p.stacks.length+1);
+ let detail=p.stacks.at(-1);detail.upperOnly=true;detail.deckY=up;
+ // A separate little pile of broken bricks on the last floor segment.
+ let lastOffset=quant(q.third+q.L*.58);
+ let decor=r()<.5?makeJunk(p,{type:r()<.5?'rubble':'tires',offset:lastOffset,width:quant(q.L*.30),height:I(19,28),baseY:up}):makePlate(p,p.x+lastOffset,quant(q.L*.30),I(19,28),up,p.id*31+p.stacks.length+1);decor.upperOnly=true;decor.deckY=up;
+ // Gum marks the climb and the safe landing points of the upper route.
+ for(let f of [.22,.40])addGum(p.x+q.entry+q.L*f,up-26,'top',Math.floor(r()*3));
+ for(let f of [.22,.38])addGum(p.x+q.third+q.L*f,up-26,'top',Math.floor(r()*3));
+}
 function makePlate(p,x,w,height,baseY,id){
  const y=baseY-height,cache=layer(Math.ceil(w)+3,height+4),c=cache.getContext('2d'),r=seed((id+275)*9143);
  box(c,0,0,w,height,'#7c8984');box(c,2,0,w-4,4,'#d7ddc9');box(c,3,4,w-6,3,'#aebcb1');
@@ -547,7 +579,7 @@ function makePlate(p,x,w,height,baseY,id){
  let plate={x,w,y,baseY,cache,kind:'slab',id};p.stacks.push(plate);return plate
 }
 function makeJunk(p,o){
- let x=p.x+o.offset,w=o.width,h=o.height,y=p.y-h,cache=layer(w+3,h+3),c=cache.getContext('2d'),r=seed(p.id*977+o.offset);
+ let x=p.x+o.offset,w=o.width,h=o.height,baseY=o.baseY??p.y,y=baseY-h,cache=layer(w+3,h+3),c=cache.getContext('2d'),r=seed(p.id*977+o.offset);
  if(o.type==='rubble'){
   poly(c,[0,h,w*.08,h*.36,w*.25,h*.2,w*.36,0,w*.71,0,w*.88,h*.27,w,h],'#675247');
   for(let row=0;row<Math.ceil(h/9);row++)for(let xx=2+(row%2)*5;xx<w-3;xx+=13){
@@ -573,53 +605,82 @@ function makeJunk(p,o){
   line(c,xx-4,3,xx-15,h-5,'#3e4945',2);line(c,xx-15,h-5,xx-25,h-7,'#3e4945',2);line(c,xx+4,3,xx+14,h-3,'#3e4945',2);
  }
  let names={rubble:'Кирпичный завал!',tires:'Покрышки!',log:'Поваленное дерево!',pole:'Упавший столб!'};
- p.stacks.push({x,w,y,baseY:p.y,cache,kind:o.type,notice:names[o.type],id:p.id*31+p.stacks.length+1})
+ let detail={x,w,y,baseY,cache,kind:o.type,notice:names[o.type],id:p.id*31+p.stacks.length+1};p.stacks.push(detail);return detail
 }
+const FENCE_PALETTES=[
+ ['#492b3c','#be3451','#ffc2a3'], // winter: red against snow
+ ['#1a3859','#3269ad','#c5dcf4'], // spring: bright blue
+ ['#572c36','#e26338','#ffdf8a'], // summer: orange-red against foliage
+ ['#25314e','#425ec0','#c5d5ff']  // autumn: cobalt against gold
+];
+function paintIronFence(c,w,h,bays,season){
+ let x0=0,old=seasonPaint;seasonPaint=false;
+ let [dark,paint,highlight]=FENCE_PALETTES[season];
+ const beam=(ax,ay,bx,by)=>{line(c,ax,ay,bx,by,dark,6);line(c,ax,ay,bx,by,paint,3.8);line(c,ax,ay-1,bx,by-1,highlight,1)};
+ for(let pattern of bays){
+  let x1=x0+h*(pattern==='diamond'?2:1),cy=h/2,cx=(x0+x1)/2,l=x0+4,rr=x1-4,t=4,b=h-4,radius=(h-9)/2;
+  beam(x0+3,3,x1-3,3);beam(x0+3,h-3,x1-3,h-3);beam(x0+3,3,x0+3,h-3);beam(x1-3,3,x1-3,h-3);
+  if(pattern==='circle'){c.beginPath();c.arc(cx,cy,radius,0,Math.PI*2);c.strokeStyle=dark;c.lineWidth=6;c.stroke();c.strokeStyle=paint;c.lineWidth=3.6;c.stroke();c.strokeStyle=highlight;c.lineWidth=1;c.stroke()}
+  else if(pattern==='cross'){beam(l,t,rr,b);beam(rr,t,l,b)}
+  else{beam(cx,t,rr,cy);beam(rr,cy,cx,b);beam(cx,b,l,cy);beam(l,cy,cx,t)}
+  box(c,x0,h-4,6,4,dark);box(c,x0+1,0,4,3,highlight);x0=x1;
+ }
+ seasonPaint=old;
+}
+function fenceSeasonAsset(s){
+ if(s.fenceSeason!==seasonId){let c=s.cache.getContext('2d');c.clearRect(0,0,s.cache.width,s.cache.height);paintIronFence(c,s.w,s.baseY-s.y,s.bays||['circle'],seasonId);s.fenceSeason=seasonId}
+ return s.cache
+}
+function domeSurface(s,x){
+ const f=clamp((x-s.x)/s.w,0,1),u=Math.min(f,1-f),h=s.baseY-s.y;
+ // collision follows the outer silhouette: feet can land on every section.
+ let t=u<.10?u/.10*.46:u<.25?.46+(u-.10)/.15*.36:u<.36?.82+(u-.25)/.11*.18:1;
+ return s.baseY-2-(h-4)*t;
+}
+function tireSurface(s,x){
+ const f=clamp((x-s.x)/s.w,0,1),h=s.baseY-s.y,normal=Math.round(h*.62);
+ const count=Math.max(3,2*Math.floor(Math.round(s.w/(normal*1.65))/2)+1),u=Math.abs(f-.5)/(1.65/(count+.65)*.5);
+ return s.baseY-normal-(h-normal)*Math.max(0,1-u*u);
+}
+function movingSurface(s,x){return s.kind==='seesaw'?seesawY(s,x):s.kind==='dome'?domeSurface(s,x):s.kind==='tireFence'?tireSurface(s,x):s.y}
 function makeYardDetail(p,o){
  let x=p.x+o.offset,w=o.width,h=o.height,baseY=o.baseY??p.y,y=baseY-h,cache=layer(w+3,h+3),c=cache.getContext('2d'),r=seed(p.id*817+o.offset);
  if(o.type==='rebar'){
   // Rusty exposed steel, planted directly in the concrete footing only.
   for(let i=0;i<Math.max(3,Math.floor(w/9));i++){
    let xx=4+i*(w-8)/Math.max(2,Math.floor(w/9)-1),top=i===1?0:Math.floor(r()*6);
-   box(c,xx-3,h-3,7,3,'#798276');line(c,xx,h,xx+1,top+3,'#60483d',3);line(c,xx+1,h-2,xx+2,top+3,'#b67e50',1);
+   box(c,xx-3,h-3,7,3,'#798276');line(c,xx,h,xx+1,top+3,'#302d31',5);line(c,xx+1,h-2,xx+2,top+3,'#e1d4bb',2);box(c,xx,top+1,3,2,'#ede5cc');
    if(i%2===0)line(c,xx+1,top+3,xx+5,top,'#82513d',2);
-   for(let yy=top+6;yy<h-3;yy+=5)box(c,xx-1,yy,4,1,'#c28d60');
+   for(let yy=top+6;yy<h-3;yy+=5){box(c,xx-1,yy,4,1,'#a47952');box(c,xx+1,yy,2,1,'#d7c6a9')}
   }
  }else if(o.type==='ironFence'){
-  // Circle and X occupy one square; a diamond spans a single double-wide frame.
-  let bays=o.bays||['circle'],x0=0;
-  for(let pattern of bays){
-   let x1=x0+h*(pattern==='diamond'?2:1),cy=h/2,cx=(x0+x1)/2,l=x0+4,rr=x1-4,t=4,b=h-4,radius=(h-8)/2;
-   const beam=(ax,ay,bx,by)=>{line(c,ax,ay,bx,by,'#294c40',4);line(c,ax,ay,bx,by,'#90ad96',1.5)};
-   beam(x0+2,2,x1-2,2);beam(x0+2,h-2,x1-2,h-2);beam(x0+2,2,x0+2,h-2);beam(x1-2,2,x1-2,h-2);
-   if(pattern==='circle'){c.beginPath();c.arc(cx,cy,radius,0,Math.PI*2);c.strokeStyle='#294c40';c.lineWidth=4;c.stroke();c.strokeStyle='#90ad96';c.lineWidth=1.5;c.stroke()}
-   else if(pattern==='cross'){beam(l,t,rr,b);beam(rr,t,l,b)}
-   else{beam(cx,t,rr,cy);beam(rr,cy,cx,b);beam(cx,b,l,cy);beam(l,cy,cx,t)}
-   box(c,x0,h-4,5,4,'#596b53');box(c,x0+1,0,3,3,'#c2c8a9');x0=x1;
-  }
+  paintIronFence(c,w,h,o.bays||['circle'],2);
  }else if(o.type==='roundBush'||o.type==='roundTree'){
   let tree=o.type==='roundTree',cx=w/2,cy=tree?h*.37:h*.55,ry=tree?h*.37:h*.50,rx=w*.5-1;
   if(tree){box(c,cx-4,cy,8,h-cy,'#674b37');box(c,cx-2,cy,2,h-cy,'#a7804d')}
   ellipse(c,cx,cy,rx,ry,'#294c35');ellipse(c,cx-2,cy-2,rx-2,ry-2,'#477b48');
   for(let i=0;i<24;i++){let a=r()*Math.PI*2,rad=Math.sqrt(r())*.77,xx=cx+Math.cos(a)*rx*rad,yy=cy+Math.sin(a)*ry*rad;ellipse(c,xx,yy,3+r()*4,2+r()*4,['#66974f','#87a95b','#385f3b'][Math.floor(r()*3)])}
  }else if(o.type==='dome'){
-  let rows=[[ [0,h-2],[w*.25,h-2],[w*.5,h-2],[w*.75,h-2],[w,h-2] ],[[w*.10,h*.54],[w*.36,h*.54],[w*.64,h*.54],[w*.90,h*.54]],[[w*.25,h*.18],[w*.5,h*.18],[w*.75,h*.18]],[[w*.5,2]]];
-  const rod=(a,b)=>{line(c,...a,...b,'#28483e',4);line(c,...a,...b,'#b4c69a',1.5)};
+  let rows=[[ [0,h-2],[w*.25,h-2],[w*.5,h-2],[w*.75,h-2],[w,h-2] ],[[w*.10,h*.54],[w*.36,h*.54],[w*.64,h*.54],[w*.90,h*.54]],[[w*.25,h*.18],[w*.5,h*.18],[w*.75,h*.18]],[[w*.36,2],[w*.50,2],[w*.64,2]]];
+  const rod=(a,b)=>{line(c,...a,...b,'#3f333d',5);line(c,...a,...b,'#c88a50',3);line(c,...a,...b,'#ffe0a2',1)};
   for(let j=0;j<rows.length;j++){let row=rows[j];for(let i=0;i<row.length-1;i++)rod(row[i],row[i+1]);if(j)for(let a of row){let near=rows[j-1].slice().sort((u,v)=>Math.abs(a[0]-u[0])-Math.abs(a[0]-v[0])).slice(0,j===3?3:2);for(let b of near)rod(a,b)}}
   for(let a of rows[0])box(c,a[0]-3,h-3,6,3,'#7b6952');
  }else if(o.type==='seesaw'||o.type==='fireTire'){
   // Interactive details are drawn separately, keeping their physics independent.
  }else{
-  // Half-buried upright tires, painted in faded playground colors.
-  let count=Math.max(2,Math.round(w/(h*1.65))),step=w/count;
-  for(let i=0;i<count;i++){let cx=(i+.5)*step,rx=step*.51,ry=h-1,col=['#68766a','#a08b55','#8e685a','#607f78'][Math.floor(r()*4)];
-   ellipse(c,cx+.5,h,rx,ry,'#292f2e');ellipse(c,cx,h,Math.max(3,rx-2),ry-2,col);
+  // Big truck tire centered between ordinary car tires; use the full
+  // allocated height for the truck tire, not a decorative overflow.
+  const small=Math.round(h*.62),count=Math.max(3,2*Math.floor(Math.round(w/(small*1.65))/2)+1),big=Math.floor(count/2),step=w/(count+.65);
+  let at=0;
+  for(let i=0;i<count;i++){
+   let size=i===big?1.65:1,slot=step*size,cx=at+slot*.5,rx=slot*.51,ry=i===big?h-1:small-1,col=i===big?'#4b514c':['#68766a','#a08b55','#8e685a','#607f78'][Math.floor(r()*4)];at+=slot;
+   ellipse(c,cx+.5,h,rx,ry,'#242a29');ellipse(c,cx,h,Math.max(3,rx-2),ry-2,col);
    ellipse(c,cx,h,Math.max(2,rx*.59),Math.max(2,ry*.61),'#3c4a3b');
-   for(let a=0;a<5;a++){let angle=Math.PI+a*Math.PI/4;line(c,cx+Math.cos(angle)*(rx-2),h+Math.sin(angle)*(ry-2),cx+Math.cos(angle)*(rx-5),h+Math.sin(angle)*(ry-5),'#404c43')}
+   for(let a=0;a<7;a++){let angle=Math.PI+a*Math.PI/6;line(c,cx+Math.cos(angle)*(rx-2),h+Math.sin(angle)*(ry-2),cx+Math.cos(angle)*(rx-5),h+Math.sin(angle)*(ry-5),'#222b2a')}
   }
  }
  let notices={rebar:'Арматура!',ironFence:'Задел ограду!',tireFence:'Задел покрышки!',roundBush:'Задел куст!',roundTree:'Задел дерево!',seesaw:'Задел качели!',fireTire:'Горящая покрышка!',dome:'Задел лазалку!'};
- p.stacks.push({x,w,y,baseY,cache,bays:o.bays||null,notice:notices[o.type],kind:o.type,hazard:['rebar','fireTire','dome'].includes(o.type),hit:false,id:p.id*31+p.stacks.length+1,launchAt:null,burstAt:null,tossAt:null,extinguished:false,soot:false,kids:o.type==='fireTire'?Array.from({length:o.onSlab?2:2+Math.floor(r()*2)},(_,i)=>({dx:o.onSlab?(i===0?-16:w+16):(i===0?-22:i===1?w+23:w+48),color:['#e4bb5f','#73a3ba','#c27760'][i]})):[],onSlab:!!o.onSlab});
+ p.stacks.push({x,w,y,baseY,cache,bays:o.bays||null,notice:notices[o.type],kind:o.type,hazard:['rebar','fireTire'].includes(o.type),hit:false,id:p.id*31+p.stacks.length+1,launchAt:null,burstAt:null,tossAt:null,extinguished:false,soot:false,kids:o.type==='fireTire'?Array.from({length:o.onSlab?2:2+Math.floor(r()*2)},(_,i)=>({dx:o.onSlab?(i===0?-16:w+16):(i===0?-22:i===1?w+23:w+48),color:['#e4bb5f','#73a3ba','#c27760'][i]})):[],onSlab:!!o.onSlab});
 }
 function doubleCaps(offset,width,L){
  // The first jump can land directly on the near cap; the next on the far cap.
@@ -659,19 +720,13 @@ const R=(a,b)=>a+(b-a)*layoutRand(),I=(a,b)=>Math.floor(R(a,b+1)),choice=a=>a[I(
 function fenceBays(minWidth,h){let bays=[],w=0;while(w<minWidth){let motif=choice(['circle','cross','diamond']);bays.push(motif);w+=h*(motif==='diamond'?2:1)}return {bays,width:w}}
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=I(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
 function foundationPhrase(){
- const count=I(8,12),g={id:++chunkSerial,x:null,end:null,baseY:I(351,365)},steps=[];
+ const count=I(5,8),g={id:++chunkSerial,x:null,end:null,baseY:I(351,365)},steps=[];
  foundationGroups.push(g);
- let y=choice([282,272,292]);
  for(let i=0;i<count;i++){
-  let bridge=i%2===1,role=bridge?'bridge':'long';
-  if(i)y=clamp(y+(bridge?choice([22,35,43,-32]):choice([-44,-35,-25,27])),236,310);
-  let obs=[];
-  // Long cap slab with an actual run along the upper surface, sometimes followed
-  // by a second, smaller slab on the same broad footing.
-  if(!bridge){let z=layoutRand();obs=z<.28?['rebar','slabRun']:z<.61?['slabRun','rebar']:z<.84?['rebar']:z<.91?['slabRun']:z<.97?['fireSlab']:['fireTire'];}
-  steps.push({kind:'foundation',group:g,role,y,g:bridge?R(.68,.785):R(.63,.775),w:bridge?R(.44,.62):R(.93,1.38),obs});
+  const bridge=i%3===2&&layoutRand()<.75;
+  let obs=bridge?[]:choice([['slabRun'],['slabRun'],['slabRun','rebar'],['rebar','slabRun'],['slabRun','fireTire']]);
+  steps.push({kind:'foundation',group:g,role:bridge?'bridge':'long',y:I(298,315),g:bridge?R(.48,.65):R(.40,.65),w:bridge?R(.62,.79):R(1.0,1.3),obs,noNpc:!bridge});
  }
- // Keep the last wall reasonably high; exit into a different yard element.
  return steps
 }
 function pipePhrase(){
@@ -699,11 +754,12 @@ function garagePhrase(){
  }return a
 }
 function ruinsPhrase(){
- let a=[],y=choice([270,289,300]);for(let i=0,n=I(4,7);i<n;i++){
-  y=clamp(y+choice([-48,-30,29,47]),224,315);
-  let long=i%3===0||layoutRand()<.36;
-  a.push({kind:layoutRand()<.8?'ruin':'brick',y,g:R(.56,.79),w:long?R(1.45,1.8):R(.63,1.02),obs:long?choice([[],['stack'],['long'],['slab','stack'],['fireTire'],['fireSlab']]):[]})
- }return a
+ const count=I(1,2),a=[];
+ for(let i=0;i<count;i++){
+  a.push({kind:'ruin',twoStorey:true,y:I(309,319),g:R(.46,.64),w:1.6,obs:[],noNpc:true});
+  if(i<count-1)a.push({kind:'brick',y:I(300,319),g:R(.5,.67),w:R(.70,1.05),obs:[]});
+ }
+ return a
 }
 function fencePhrase(){
  const a=[];let y=choice([299,307,315]);
@@ -714,13 +770,13 @@ function fencePhrase(){
 }
 function yardObstacles(){return choice([['fenceRun'],['fenceRun','seesaw'],['seesaw','fenceRun'],['fenceRun','log'],['ironFence','pole','ironFence'],['tireFence','fenceRun'],['ironFence','tires','ironFence'],['tireFence'],['nettle','ironFence'],['raspberry','nettle'],['roundBush','roundTree'],['dome'],['dome','fenceRun'],['ironFence','dome'],[]])}
 function gardenPhrase(){
- return Array.from({length:I(3,5)},(_,i)=>i%2===0?{kind:'yard',y:choice([307,315,319]),g:R(.50,.70),w:R(1.95,2.28),obs:yardObstacles(),trench:i>0&&layoutRand()<.35}:{kind:choice(['woodFence','concreteFence','ruin']),y:choice([270,282,296]),g:R(.6,.79),w:R(.64,1.03),obs:[]})
+ return Array.from({length:I(3,5)},(_,i)=>i%2===0?{kind:'yard',y:choice([307,315,319]),g:R(.50,.70),w:R(1.95,2.28),obs:yardObstacles(),trench:i>0&&layoutRand()<.35}:{kind:choice(['woodFence','concreteFence','brick']),y:choice([270,282,296]),g:R(.6,.79),w:R(.64,1.03),obs:[]})
 }
 function mixedPhrase(){
  let out=[],y=choice([285,300,318]);
- for(let i=0,n=I(3,6);i<n;i++){let kind=choice(['concrete','garage','brick','concrete']);y=clamp(y+choice([-41,-27,24,39]),230,319);
-  let obs=[];if(kind==='concrete')obs=choice([['stack','slab'],['slab','stack','slab'],['long','stack'],['slab','slab'],['fireSlab']]);else if(kind==='brick'&&layoutRand()<.4)obs=['stack'];
-  out.push({kind,y,g:R(.62,.79),w:R(.66,1.17),obs});
+ for(let i=0,n=I(3,6);i<n;i++){let kind=choice(['concrete','garage','brick','concrete']);y=kind==='concrete'?I(299,319):clamp(y+choice([-30,-20,24,39]),270,319);
+  let obs=[];if(kind==='concrete')obs=choice([['slabRun'],['slabRun'],['slabRun','slab'],['slabRun','fireTire']]);else if(kind==='brick'&&layoutRand()<.4)obs=['stack'];
+  out.push({kind,y,g:R(.52,.72),w:kind==='concrete'?R(1.0,1.25):R(.66,1.17),obs,noNpc:kind==='concrete'});
  }return out
 }
 function constructionPhrase(){
@@ -747,7 +803,7 @@ function reach(v,rise=0){let t=jumpTime(rise);return v*t+.5*Math.min(CFG.accel,M
 function difficultyAt(x){return clamp(Math.floor((x-1700)/3500),0,3)}
 function makeSegment(prev,spec,tier=0,populate=true){
  let edge=prev.x+prev.w,afterNpc=!!prev.encounter,joined=!!(spec.join&&prev.kind==='pipe'&&spec.kind==='pipe'),
- riseLimit=afterNpc?10:joined?65:spec.kind==='foundation'?53:48,dropLimit=afterNpc?14:joined?63:58,
+ riseLimit=afterNpc?10:joined?65:spec.kind==='foundation'?53:48,dropLimit=afterNpc?14:joined?63:spec.twoStorey||spec.kind==='foundation'||spec.kind==='concrete'?100:58,
  y=clamp(spec.y,prev.y-riseLimit,prev.y+dropLimit),v=speedForX(edge),rise=prev.y-y,span=reach(v,rise),flat=reach(v,0);
  // Independently randomize gaps across the entire safe ballistic range.
  // Higher arrivals need enough horizontal clearance during the rising arc.
@@ -783,7 +839,7 @@ function makeSegment(prev,spec,tier=0,populate=true){
  // still leaves a usable jump window before the next edge.
  let minRatio=spec.role==='bridge'?.44:.60,margin=spec.role==='bridge'?.245:spec.kind==='pipe'?.43:.29;
  let width=quant(Math.max(flat*Math.max(minRatio,spec.w-tier*.026),lateLand+flat*margin));
- let originallyShort=spec.w<.80;let list=originallyShort?[]:(spec.obs||[]),obstacles=[];
+ let originallyShort=spec.w<.80;let list=originallyShort?[]:(spec.obs||[]),obstacles=[],floorHoles=[];
  if(list.length){
   let obsV=speedForX(x+lateLand),L=reach(obsV,0),offset=quant(Math.max(R(.51,.76)*L,lateLand+R(.37,.56)*L));
   for(let i=0;i<list.length;i++){
@@ -799,7 +855,20 @@ function makeSegment(prev,spec,tier=0,populate=true){
     offset=quant(offset+L-launchLead+L*R(.38,.57));continue;
    }
    if(type==='seesaw')offset=quant(offset+L*.38);
-   if(type==='slabRun'||type==='fenceRun'){
+   if(type==='slabRun'){
+    let count=I(2,3),parts=[],at=offset,priorHeight=0,prevEnd=0;
+    for(let n=0;n<count;n++){
+     let h=I(24,40),ow=quant(L*R(.69,.85)),launch=n?prevEnd-L*.28:at-L*.41;
+     let arrival=launch+reach(obsV,h-priorHeight);
+     if(n&&at-prevEnd>24)floorHoles.push({offset:prevEnd+4,width:at-prevEnd-8});
+     parts.push({type:'slab',offset:at,width:ow,height:h,takeoff:quant(x+launch),expectedLanding:quant(x+arrival),launchHeight:priorHeight});
+     prevEnd=at+ow;priorHeight=h;at=quant(prevEnd+L*R(.32,.45));
+    }
+    let exit=prevEnd+fallDistance(obsV,priorHeight);
+    obstacles.push({type,offset,width:prevEnd-offset,height:parts[0].height,parts,decor:[],takeoff:parts[0].takeoff,expectedLanding:parts[0].expectedLanding,clearEnd:quant(x+exit)});
+    offset=quant(exit+L*R(.40,.55));continue;
+   }
+   if(type==='fenceRun'){
     let count=type==='slabRun'?I(1,3):I(2,4),parts=[],decor=[],at=offset,priorHeight=0,prevEnd=0;
     for(let n=0;n<count;n++){
      let h=type==='slabRun'?I(28,44)+tier:I(40,52),ow=quant(L*R(.79,.99));
@@ -819,11 +888,11 @@ function makeSegment(prev,spec,tier=0,populate=true){
     obstacles.push({type,offset,width:prevEnd-offset,height:parts[0].height,parts,decor,takeoff:parts[0].takeoff,expectedLanding:parts[0].expectedLanding,clearEnd:quant(x+exit)});
     offset=quant(exit+L*R(.40,.55));continue;
    }
-   let h=type==='seesaw'?48:type==='fireTire'?I(36,44):type==='dome'?I(42,52):type==='roundBush'?I(31,40):type==='roundTree'?I(43,53):type==='rebar'?I(23,36):type==='ironFence'?I(40,52):type==='tireFence'?I(21,27):type==='raspberry'?I(33,43):type==='nettle'?I(26,35):type==='valve'?I(38,47)+tier:type==='long'?I(34,45):type==='log'?I(26,35):type==='pole'?I(23,30):type==='rubble'?I(27,39):type==='tires'?I(31,43):type==='stack'?I(30,36)+tier:I(24,33)+tier,
-   long=['long','log','pole','ironFence','tireFence','seesaw'].includes(type),ow=quant(L*(type==='seesaw'?R(.84,.94):type==='fireTire'?R(.20,.24):type==='dome'?R(.43,.48):type==='roundBush'||type==='roundTree'?R(.24,.30):type==='rebar'?R(.17,.24):type==='ironFence'?R(.85,1.03):type==='tireFence'?R(.83,.99):type==='log'?R(.85,.99):type==='pole'?R(.87,1.01):type==='rubble'?R(.27,.34):type==='tires'?R(.32,.43):type==='valve'?R(.18,.22):long?R(.85,1.08):type==='stack'?R(.40,.47):type==='raspberry'?R(.33,.43):type==='nettle'?R(.27,.38):R(.29,.34)));
+   let h=type==='seesaw'?48:type==='fireTire'?I(36,44):type==='dome'?I(74,83):type==='roundBush'?I(31,40):type==='roundTree'?I(43,53):type==='rebar'?I(23,36):type==='ironFence'?I(40,52):type==='tireFence'?I(36,43):type==='raspberry'?I(33,43):type==='nettle'?I(26,35):type==='valve'?I(38,47)+tier:type==='long'?I(34,45):type==='log'?I(26,35):type==='pole'?I(23,30):type==='rubble'?I(27,39):type==='tires'?I(31,43):type==='stack'?I(30,36)+tier:I(24,33)+tier,
+   long=['long','log','pole','ironFence','tireFence','seesaw','dome'].includes(type),ow=quant(L*(type==='seesaw'?R(.84,.94):type==='fireTire'?R(.20,.24):type==='dome'?R(1.12,1.26):type==='roundBush'||type==='roundTree'?R(.24,.30):type==='rebar'?R(.17,.24):type==='ironFence'?R(.85,1.03):type==='tireFence'?R(.83,.99):type==='log'?R(.85,.99):type==='pole'?R(.87,1.01):type==='rubble'?R(.27,.34):type==='tires'?R(.32,.43):type==='valve'?R(.18,.22):long?R(.85,1.08):type==='stack'?R(.40,.47):type==='raspberry'?R(.33,.43):type==='nettle'?R(.27,.38):R(.29,.34)));
    let bays=null;if(type==='ironFence'){if(layoutRand()<.38){let motif=choice(['circle','cross','diamond']);bays=[motif];ow=h*(motif==='diamond'?2:1);long=false}else{let f=fenceBays(ow,h);ow=f.width;bays=f.bays}}
    let caps=null;if(type==='long'){ow=quant(L*R(1.80,1.91));caps=doubleCaps(offset,ow,L)}
-   let launchLead=L*(type==='seesaw'?.64:long?.30:.28),land=long?reach(obsV,type==='seesaw'?h*.69:h)-launchLead:L-launchLead,
+   let launchLead=L*(type==='seesaw'?.64:type==='dome'?.12:long?.30:.28),land=long?reach(obsV,type==='seesaw'?h*.69:h)-launchLead:L-launchLead,
    lastDown=long?fallDistance(obsV,h):0;
    // Long slabs are intended to be landed on, traversed on top, and stepped
    // down from, rather than merely jumped over.
@@ -836,14 +905,26 @@ function makeSegment(prev,spec,tier=0,populate=true){
  }
  // On a broad obstacle course, reserve a real flat run after the last jump
  // for NPC encounters. Narrow bridges and pipe/fence rhythm stay unchanged.
- if(populate&&!['pipe','woodFence','concreteFence'].includes(spec.kind)&&spec.role!=='bridge'&&width>=flat*1.18&&x+width>=nextNpcX){
+ if(populate&&!spec.noNpc&&!['pipe','woodFence','concreteFence'].includes(spec.kind)&&spec.role!=='bridge'&&width>=flat*1.18&&x+width>=nextNpcX){
   let clearFrom=obstacles.length?obstacles.at(-1).clearEnd:landing;
   width=quant(Math.max(width,clearFrom-x+flat*.88));
  }
- let plan={rise,speed:v,span,flat,gap,ratio,minGap,tier,from,landing,obstacles,lateLand,joined,group:spec.group||null,role:spec.role||null,
+ let ruinLayout=null;
+ if(spec.twoStorey){
+  const rv=speedForX(x+flat*2),L=reach(rv,0),dy=I(70,77),up=y-dy;
+  const entry=quant(Math.max(L*2.35,lateLand+L*1.65)),first=quant(Math.max(L*.52,lateLand+L*.12));
+  const edge2=quant(entry+L*R(1.94,2.13)),third=quant(edge2+L*R(.35,.47)),end3=quant(third+L*R(1.32,1.56));
+  const pitStart=quant(entry+L*.46),pitEnd=quant(third+L*.43);
+  width=quant(end3+L*.75);
+  floorHoles=[{offset:pitStart,width:pitEnd-pitStart}];
+  ruinLayout={up,entry,first,edge2,third,end3,pitStart,pitEnd,L,ascent:quant(entry-L*.38),decks:[{offset:first,width:entry-first-quant(L*.52)},{offset:entry,width:edge2-entry},{offset:third,width:end3-third}]};
+ }
+ let plan={rise,speed:v,span,flat,gap,ratio,minGap,tier,from,landing,obstacles,lateLand,joined,floorHoles,ruinLayout,group:spec.group||null,role:spec.role||null,
   afterNpc,noNpc:!!spec.noNpc,trench:!!spec.trench&&!afterNpc,pipeStyle:spec.pipeStyle||null,joint:joined?{y:prev.y}:null};
- let p=addPlatform(x,y,width,spec.kind,populate,plan);
- if(populate)scatterGum(prev,p);
+ let baseGumCount=gums.length,p=addPlatform(x,y,width,spec.kind,populate,plan);
+ if(plan.trench&&x-edge>=62)plan.trenchScene={a:edge,b:x,rim:Math.min(prev.y,y),bottom:Math.min(H-12,Math.max(prev.y,y)+80),white:false,burstAt:null};
+ if(populate&&!ruinLayout)scatterGum(prev,p);
+ if(populate)bonusGums(prev,p,gums.length-baseGumCount);
  return p
 }
 function fillRoute(){
@@ -887,25 +968,34 @@ function drawWindowSpeech(viewCam){
 
 function reset(intro=false,testSeed=null){
  flyingKids=[];nextFireX=2600;activeShout=null;stopBackgroundVoice();
- cam=0;elapsed=0;distance=0;gumCount=0;hearts=3;tar=0;carbide=0;bottle=0;speed=CFG.startSpeed;tipTime=0;jumpQueued=0;recentFire=0;hudAt=0;
+ cam=0;elapsed=0;distance=0;gumCount=0;bonusPoints=0;gumExtraDebt=0;hearts=3;tar=0;carbide=0;bottle=0;speed=CFG.startSpeed;tipTime=0;jumpQueued=0;recentFire=0;hudAt=0;
  platforms=[];enemies=[];drops=[];gums=[];shots=[];particles=[];floating=[];foundationGroups=[];runSeed=0;routeQueue=[];routeBag=[];lastChunk=-1;chunkSerial=0;
  layoutSeed=testSeed===null?(Math.random()*4294967296)>>>0:testSeed>>>0;layoutRand=seed(layoutSeed);
  let calRand=seed((layoutSeed^0xeac49837)>>>0);let chosen=Math.floor(calRand()*4);startMonth=[[11,0,1],[2,3,4],[5,6,7],[8,9,10]][chosen][Math.floor(calRand()*3)];daySeconds=24+calRand()*4;weatherSeed=(calRand()*4294967296)>>>0;seasonId=seasonForMonth(startMonth);
- $('seasonIntro').textContent=calendarLabel(calendarAt(0))+' · v0.20';planShout();
+ $('seasonIntro').textContent=calendarLabel(calendarAt(0))+' · v0.22';planShout();
  nextNpcX=720;nextDogX=R(900,1550);nextTarX=R(5400,8700);nextCarbideX=R(6900,10500);nextBottleX=R(9000,12300);nextPlantX=R(5700,9600);nextLootX=R(4860,5880);firstCarbide=true;lastGuardCycle=-1;
  let L=reach(CFG.startSpeed),firstKind=choice(['concrete','concrete','garage']),firstY=firstKind==='garage'?308:319;
  player={x:132,y:firstY,vy:0,grounded:true,duck:false,invuln:0,run:0,chew:0,stompAt:-99,stompBoosted:true};
  let first=newPlatform(-150,firstY,quant(150+132+L*R(.93,1.22)),firstKind,runSeed++);platforms.push(first);
  first.plan={flat:L,obstacles:[]};
  for(let i=0;i<3;i++){let gx=player.x+66+i*34;if(gx<first.x+first.w-20)addGum(gx,first.y-25,'top',i)}
- generate(1700);state=intro?'intro':'playing';updateHud();
+ gumExtraDebt=gums.length*.20;generate(1700);state=intro?'intro':'playing';updateHud();
 }
 function makeEnemy(x,y,type){return{x,y,baseX:x,type,phase:Math.random()*6.28,dead:false,hit:false,whiten:0,stomp:0,shot:rnd(1,2.4),w:type==='granny'?42:type==='guard'?32:27,h:type==='guard'?64:type==='granny'?51:46,tough:type==='guard'?2:1,pace:1.5*(type==='granny'?24:type==='guard'?22:48),patrolDir:-1,patrolRange:0}}
 function seesawY(s,x){
  const progress=s.launchAt===null?0:clamp((elapsed-s.launchAt)/.22,0,1),t=progress*progress*(3-2*progress),tilt=1-2*t,half=(s.baseY-s.y-2)/2;
  return s.baseY-2-half+(2*clamp((x-s.x)/s.w,0,1)-1)*half*tilt;
 }
-function surfaceAtPlatform(p,x){let s=p;for(let slab of p.stacks){if(!slab.hazard&&x>=slab.x+2&&x<slab.x+slab.w-2){let sy=slab.kind==='seesaw'?seesawY(slab,x):slab.y;if(sy<s.y)s=slab.kind==='seesaw'?{...slab,y:sy,source:slab}:slab}}return s}
+function surfaceAtPlatform(p,x,feet=null){
+ let s=(p.plan?.floorHoles||[]).some(h=>x>=p.x+h.offset&&x<p.x+h.offset+h.width)?null:p;
+ for(let slab of p.stacks){
+  if(slab.hazard||x<slab.x+2||x>=slab.x+slab.w-2)continue;
+  if(feet!==null&&(slab.oneWay&&feet>slab.y+2||slab.upperOnly&&feet>slab.deckY+3))continue;
+  let sy=movingSurface(slab,x);
+  if(!s||sy<s.y)s=['seesaw','dome','tireFence'].includes(slab.kind)?{...slab,y:sy,source:slab}:slab;
+ }
+ return s
+}
 function clearSpot(p,ratio=.55,margin=28){
  let lead=p.kind==='pipe'?.43:.23,L=p.plan?.flat||reach(speed,0);
  let start=Math.max(p.x+margin,(p.plan?.landing??p.x)+12),end=p.x+p.w-Math.max(margin,L*lead);
@@ -957,6 +1047,8 @@ function reserveNpcRunway(p,e){
 function addPlatform(x,y,w,kind,populate=true,plan=null){
  let p=newPlatform(x,y,w,kind,runSeed++,plan||{});p.plan=plan;platforms.push(p);if(p.foundationGroup){let g=p.foundationGroup;g.x=g.x===null?x:Math.min(g.x,x);g.end=Math.max(g.end??x,x+w)}
  if(plan)for(let o of plan.obstacles){if(o.type==='fireSlab'){let a=makePlate(p,x+o.offset,o.width,o.height,p.y,p.id*31+p.stacks.length+1);makeYardDetail(p,{type:'fireTire',offset:o.fireOffset,width:o.fireWidth,height:o.fireHeight,baseY:a.y,onSlab:true})}else if(o.parts){for(let part of o.parts){if(part.type==='slab')addStack(p,part.offset,part.width,part.height,0,part.caps);else makeYardDetail(p,part)}for(let part of o.decor||[])makeYardDetail(p,part)}else if(['rebar','ironFence','tireFence','roundBush','roundTree','seesaw','fireTire','dome'].includes(o.type))makeYardDetail(p,o);else if(o.type==='valve')makeValve(p,o.offset,o.width,o.height);else if(o.type==='nettle'||o.type==='raspberry')makeBush(p,o.offset,o.width,o.height,o.type);else if(['rubble','tires','log','pole'].includes(o.type))makeJunk(p,o);else addStack(p,o.offset,o.width,o.height,o.upper||0,o.caps)}
+ if(plan?.floorHoles?.length)for(let hole of plan.floorHoles)p.cache.getContext('2d').clearRect(hole.offset,0,hole.width,p.cache.height);
+ if(plan?.ruinLayout){makeRuinedStorey(p);return p}
  if(!populate)return p;
  // Scheduled rare finds are kept separate from normal NPCs so the route remains readable.
  let L=p.plan?.flat||reach(speed,0),wide=w>=L*1.18,drop=null,n=1,dx=wide?clearSpot(p,.52,30):undefined;
@@ -989,7 +1081,7 @@ function generate(to){
   makeSegment(prev,spec,tier,true);
  }
 }
-function surfaceUnder(x){let p=platforms.find(p=>x>=p.x&&(x<p.x+p.w));return p?surfaceAtPlatform(p,x):null}
+function surfaceUnder(x,feet=null){let p=platforms.find(p=>x>=p.x&&(x<p.x+p.w));return p?surfaceAtPlatform(p,x,feet):null}
 function maybeGuard(){
  // The special opponent is deliberately not generated with normal tiles.
  // At most once per cycle, around dusk, when either attack can defeat him.
@@ -1042,7 +1134,7 @@ function scatterGum(prev,p){
    for(let j=0;j<q.obstacles.length&&gums.length===before;j++){
     let o=q.obstacles[(start+j)%q.obstacles.length],left=p.x+o.offset;
     if(o.parts){let a=o.parts[Math.floor(r()*o.parts.length)],startX=Math.max(p.x+a.offset+14,a.expectedLanding+5),endX=p.x+a.offset+a.width-12;if(endX>=startX)for(let i=0;i<count;i++){let gx=startX+(endX-startX)*(i+.5)/count;addGum(gx,surfaceAtPlatform(p,gx).y-25,'top',style+i)};continue}
-    let isLong=['long','log','pole','ironFence','tireFence'].includes(o.type);
+    let isLong=['long','log','pole','ironFence','tireFence','dome'].includes(o.type);
     if(isLong){
      let startX=Math.max(left+15,o.expectedLanding+7),endX=left+o.width-15;
      if(endX>=startX)for(let i=0;i<count;i++){let gx=startX+(endX-startX)*(i+.5)/count;addGum(gx,surfaceAtPlatform(p,gx).y-25,'top',style+i)};
@@ -1062,7 +1154,7 @@ function scatterGum(prev,p){
   let L=q.flat,start=Math.max(p.x+19,(q.landing??p.x)+6),end=p.x+p.w-Math.max(21,L*.21);
   for(let f of [.37,.60,.78,.20,.89]){
    if(gums.length-before>=count||end<start)break;
-   let x=start+(end-start)*f,surface=surfaceAtPlatform(p,x);
+   let x=start+(end-start)*f,surface=surfaceAtPlatform(p,x);if(!surface)continue;
    if(p.stacks.some(o=>o.hazard&&x>o.x-28&&x<o.x+o.w+28))continue;
    if(surface===p&&p.stacks.some(o=>x>o.x-20&&x<o.x+o.w+20))continue;
    addGum(x,surface.y-25,'top',style+gums.length-before);
@@ -1071,6 +1163,28 @@ function scatterGum(prev,p){
  }
  // 65% of groups on obstacles/platforms, the other 35% on planned jump arcs.
  if(topFirst){if(!onObstacle())overGap()}else if(!overGap())onObstacle();
+}
+function bonusGums(prev,p,baseCount){
+ gumExtraDebt+=baseCount*.20;if(gumExtraDebt<.99999)return;
+ let q=p.plan,r=seed((layoutSeed^Math.imul(p.id+23,91453))>>>0),candidates=[];
+ function top(x){
+  const s=surfaceAtPlatform(p,x);if(!s||p.stacks.some(o=>o.hazard&&x>o.x-28&&x<o.x+o.w+28))return;
+  candidates.push({x,y:s.y-25,kind:'top'});
+ }
+ if(q.ruinLayout){
+  let a=q.ruinLayout;for(let f of [.12,.51,.60,.90,1.36,1.65])if(f<a.edge2/a.L-a.entry/a.L)top(p.x+a.entry+a.L*f);
+  for(let f of [.13,.45,.97,1.19])if(p.x+a.third+a.L*f<p.x+a.end3-12)top(p.x+a.third+a.L*f);
+ }else{
+  let start=Math.max(p.x+18,(q.landing??p.x)+6),end=p.x+p.w-Math.max(20,q.flat*.18);
+  if(end>start){let steps=Math.max(1,Math.floor((end-start)/29));for(let i=0;i<=steps;i++){let x=start+(end-start)*i/steps;top(x)}}
+  if(q.from!=null&&!q.joined&&q.gap>=8)for(let f of [.22,.31,.43,.55,.68,.79,.87]){
+   let x=q.from+q.span*f,t=(x-q.from)/q.speed,y=prev.y-CFG.jump*t+.5*CFG.gravity*t*t-26;
+   candidates.push({x,y,kind:'jump'});
+  }
+ }
+ let prefer=r()<.65?'top':'jump';
+ candidates=candidates.map(a=>({...a,rank:r()+(a.kind===prefer?0:1)})).sort((a,b)=>a.rank-b.rank);
+ for(let a of candidates){if(gumExtraDebt<.99999)break;if(addGum(a.x,a.y,a.kind,Math.floor(r()*3))){gumExtraDebt-=1}}
 }
 function message(s,t=2){$('tip').textContent=s;$('tip').classList.add('show');tipTime=t}
 function sparkle(x,y,col,count=9,power=70){for(let i=0;i<count;i++)particles.push({x,y,vx:rnd(-power,power),vy:rnd(-power,20),life:rnd(.3,.7),max:.7,color:col,size:Math.round(rnd(1,4)),grav:160})}
@@ -1106,7 +1220,12 @@ function boostStomp(){
  sparkle(player.x,player.y-8,'#ffe79d',15,115);floatText(player.x,player.y-50,'×1.5','#ffe6a2');sound(340,.17,'triangle',790,.038)
 }
 function spit(){if(state!=='playing'||tar<=0||recentFire>0)return;tar--;recentFire=.22;player.chew=.24;shots.push({x:player.x+16,y:player.y-35,vx:520,vy:-15,type:'tar',life:1.3});sparkle(player.x+13,player.y-34,'#5a5141',4,35);sound(240,.09,'square',100,.018);updateHud()}
-function fizz(){if(state!=='playing'||carbide<3||bottle<1)return;carbide-=3;bottle--;shots.push({x:player.x+16,y:player.y-35,vx:430,vy:-170,type:'fizz',life:1.6});message('Карбид!',1);sound(350,.14,'triangle',650);updateHud()}
+function fizz(){if(state!=='playing'||carbide<3||bottle<1)return;carbide-=3;bottle--;let shot={x:player.x+16,y:player.y-35,vx:430,vy:-170,type:'fizz',life:1.6};
+ // One-button cartoon targeting: nearby open trenches are valid targets,
+ // unless an earlier normal target is in the way.
+ let t=platforms.map(p=>p.plan?.trenchScene).find(t=>t&&!t.white&&(t.a+t.b)/2-shot.x>115&&(t.a+t.b)/2-shot.x<445);
+ if(t){let mid=(t.a+t.b)/2,blocked=enemies.some(e=>!e.dead&&e.type!=='dog'&&e.x>shot.x&&e.x<mid&&Math.abs(e.y-player.y)<70)||platforms.some(p=>p.stacks.some(o=>o.kind==='fireTire'&&!o.extinguished&&o.x>shot.x&&o.x<mid));if(!blocked){let time=(mid-shot.x)/shot.vx,vy=(t.rim-2-shot.y)/time-165*time;for(let f=.04;f<1;f+=.04){let x=shot.x+(mid-shot.x)*f,y=shot.y+vy*time*f+165*(time*f)**2,ground=surfaceUnder(x,y);if(ground&&y>=ground.y-3){blocked=true;break}}if(!blocked)shot.vy=vy}}
+ shots.push(shot);message('Карбид!',1);sound(350,.14,'triangle',650);updateHud()}
 function pickup(d){switch(d.type){case 'tar':tar=Math.min(30,tar+10);player.chew=1;message('Гудрон! 10 плевков');break;case 'plantain':hearts=Math.min(3,hearts+1);message((seasonId===2?'Подорожник':'Бинт')+': +1 жизнь');break;case 'carbide':carbide=Math.min(9,carbide+d.n);message(d.n===3?'Карбид: крупный камешек!':'Карбид: +'+d.n);break;case 'bottle':bottle=Math.min(3,bottle+1);message('Бутылка найдена!');break}
  gain(20,d.x,d.y-14);sparkle(d.x,d.y,d.type==='plantain'?'#9ae66d':'#fff0ab',12,70);sound(600,.09,'triangle',870);updateHud();d.gone=true;
  if(carbide>=3&&bottle)message('Карбид готов!',2.5)
@@ -1133,7 +1252,22 @@ function burstTire(s,fromKids=false){
  // The automatic cartoon event does not remove the original fire obstacle.
  if(!fromKids){s.extinguished=true;s.hit=true;}
  sparkle(s.x+s.w/2,s.baseY-15,'#2b2c2a',42,165);sparkle(s.x+s.w/2,s.baseY-12,'#ffc66d',15,95);
- floatText(s.x+s.w/2,s.y-12,'БА-БАХ!','#ffd098');sound(92,.27,'triangle',42,.07);
+ floatText(s.x+s.w/2,s.y-12,'БА-БАХ!','#ffd098');sound(98,.18,'triangle',47,fromKids?.012:.035);
+}
+function burstTrench(t,s){
+ if(t.white)return false;
+ t.white=true;t.burstAt=elapsed;s.life=0;
+ let x=(t.a+t.b)/2,y=t.bottom-15;
+ sparkle(x,y,'#fff6dd',54,195);sparkle(x,y-20,'#d5e0dc',22,140);
+ bonusPoints+=400;floatText(x,t.rim-12,'+400 ОЧ.','#fff0b0');message('+400 очков!',1.25);
+ sound(82,.24,'triangle',39,.04);updateHud();return true
+}
+function checkTrenchShot(s){
+ if(s.type!=='fizz'||s.life<=0)return false;
+ for(let p of platforms){let t=p.plan?.trenchScene;if(!t||t.white)continue;
+  if(s.x>=t.a+3&&s.x<=t.b-3&&s.y>=t.rim-12&&s.y<=t.bottom+10)return burstTrench(t,s);
+ }
+ return false
 }
 function update(dt){
  elapsed+=dt;updateShouts();let date=calendarAt(elapsed);if(date.season!==seasonId){seasonId=date.season;yardMusic.season(seasonId);message('НОВЫЙ СЕЗОН: '+SEASONS[seasonId].name,2.4)}speed=Math.min(CFG.maxSpeed,CFG.startSpeed+elapsed*CFG.accel);distance+=speed*dt/11;
@@ -1143,29 +1277,36 @@ function update(dt){
  jumpQueued=Math.max(0,jumpQueued-dt);
  if(jumpQueued>0&&player.grounded){player.vy=-CFG.jump;player.grounded=false;player.duck=false;jumpQueued=0;sound(220,.11,'triangle',460,.027);sparkle(player.x-10,player.y-2,'#c8c0a3',8,52)}
  let prev=player.y,fallVelocity=player.vy;
- let floor=surfaceUnder(player.x);
- if(player.grounded){if(!floor||Math.abs(floor.y-player.y)>(floor.kind==='seesaw'&&oldX>=floor.x&&oldX<floor.x+floor.w?12:5))player.grounded=false;else player.y=floor.y}
+ let floor=surfaceUnder(player.x,prev),oldFloor=surfaceUnder(oldX,prev);
+ if(floor?.kind==='dome'&&oldX<floor.x+2&&player.x>=floor.x+2&&player.grounded&&prev>=floor.baseY-6&&!floor.source.hit){
+  floor.source.hit=true;hurt('Задел лазалку!');if(state!=='playing')return;
+ }
+ if(player.grounded){
+  const followsSlope=floor&&['seesaw','dome','tireFence'].includes(floor.kind)&&oldFloor?.source===floor.source;
+  const entersDome=floor?.kind==='dome'&&oldX<floor.x+2&&player.x>=floor.x+2;
+  if(!floor||Math.abs(floor.y-player.y)>(followsSlope?15:5)&&!entersDome)player.grounded=false;else player.y=floor.y;
+ }
  if(!player.grounded){
   player.vy+=CFG.gravity*dt;player.y+=player.vy*dt;fallVelocity=player.vy;
-  if(floor&&player.vy>=0&&(prev<=floor.y+2||(floor.plan?.afterNpc&&oldX<floor.x&&player.y<=floor.y+8))&&player.y>=floor.y){if(floor.kind==='seesaw'&&player.x<floor.x+floor.w*.52&&fallVelocity>35)launchSeesaw(floor.source||floor);player.y=floor.y;player.vy=0;player.grounded=true;sparkle(player.x-5,floor.y-2,'#c3c0aa',7,48)}
+  if(floor&&player.vy>=0&&(prev<=floor.y+2||(floor.kind==='dome'&&oldFloor?.source===floor.source&&prev<=oldFloor.y+2)||(floor.plan?.afterNpc&&oldX<floor.x&&player.y<=floor.y+8))&&player.y>=floor.y){if(floor.kind==='seesaw'&&player.x<floor.x+floor.w*.52&&fallVelocity>35)launchSeesaw(floor.source||floor);player.y=floor.y;player.vy=0;player.grounded=true;sparkle(player.x-5,floor.y-2,'#c3c0aa',7,48)}
  }
  // Entering a raised slab or facade below its lip is a genuine collision.
  let face=floor?floor.x+((floor.kind==='slab'||floor.kind==='valve'||floor.notice)?2:0):0;
- if(floor&&oldX<face&&player.x>=face&&player.y>floor.y+6&&player.y<floor.y+100){
+ if(floor&&!floor.oneWay&&floor.kind!=='dome'&&oldX<face&&player.x>=face&&player.y>floor.y+6&&player.y<floor.y+100){
   hurt(floor.notice|| (floor.kind==='valve'?'Задел вентиль!':floor.kind==='slab'?'Врезался в плиту!':'Не допрыгнул!'));
   if(state!=='playing')return;
   player.y=floor.y;player.vy=0;player.grounded=true;player.duck=false;prev=player.y;fallVelocity=0;
  }
  if(player.grounded&&Math.random()<dt*22)particles.push({x:player.x-12,y:player.y-2,vx:-rnd(25,75),vy:-rnd(7,35),life:.34,max:.34,color:'#c9bea0',size:Math.random()<.3?3:2,grav:65});
  let foundationFall=foundationGroups.find(g=>g.x!==null&&player.x>=g.x&&player.x<g.end&&player.y>g.baseY-1&&!player.grounded);
- if(player.y>H+30||foundationFall){player.invuln=0;hurt(foundationFall?'Упал в пролёт фундамента!':'Упал! Минус жизнь');if(state!=='playing')return;let p=platforms.find(p=>p.x+p.w>player.x+35);if(p){cam=Math.max(cam,p.x+22-132);player.x=cam+132;let support=surfaceUnder(player.x)||p;player.y=support.y;player.vy=0;player.grounded=true;player.invuln=1.7}}
+ if(player.y>H+30||foundationFall){player.invuln=0;hurt(foundationFall?'Упал в пролёт фундамента!':'Упал! Минус жизнь');if(state!=='playing')return;let p=platforms.find(p=>p.x+p.w>player.x+35);if(p){cam=Math.max(cam,p.x+22-132);player.x=cam+132;let support=surfaceUnder(player.x);if(!support){let x=player.x;while(x<p.x+p.w&&!surfaceUnder(x))x+=6;if(x<p.x+p.w){cam=x-132;player.x=x;support=surfaceUnder(x)}else{let next=platforms.find(z=>z.x>=p.x+p.w);if(next){cam=next.x+22-132;player.x=cam+132;support=surfaceUnder(player.x)||next}}}player.y=(support||p).y;player.vy=0;player.grounded=true;player.invuln=1.7}}
  generate(cam+1680);maybeGuard();
  for(let p of platforms)for(let f of p.stacks)if(f.kind==='fireTire'&&f.burstAt===null){
   let mid=f.x+f.w/2;
-  if(f.tossAt===null&&mid-cam<=W-115&&mid-cam>=W*.35){f.tossAt=elapsed;floatText(f.x-5,f.y-14,'ОПА!','#ffd49a');backgroundVoice('Опа!',false,true);sound(460,.11,'triangle',620,.023)}
+  if(f.tossAt===null&&mid-cam<=W-115&&mid-cam>=W*.35){f.tossAt=elapsed;floatText(f.x-5,f.y-14,'ОПА!','#ffd49a');}
   if(f.tossAt!==null&&elapsed-f.tossAt>=.72)burstTire(f,true);
  }
- for(let p of platforms){if(player.x<p.x-12||player.x>p.x+p.w+12)continue;for(let b of p.stacks)if(b.hazard&&!b.hit&&player.x>b.x-8&&player.x<b.x+b.w+8&&player.y>b.y+5&&player.y-44<b.baseY){b.hit=true;hurt(b.notice||(b.kind==='nettle'?'Крапива!':'Колючая малина!'));if(state!=='playing')return}}
+ for(let p of platforms){if(player.x<p.x-12||player.x>p.x+p.w+12)continue;for(let b of p.stacks)if(b.hazard&&!b.hit&&(!b.upperOnly||player.y<=b.deckY+5)&&player.x>b.x-8&&player.x<b.x+b.w+8&&player.y>b.y+5&&player.y-44<b.baseY){b.hit=true;hurt(b.notice||(b.kind==='nettle'?'Крапива!':'Колючая малина!'));if(state!=='playing')return}}
 
  for(let d of drops){if(d.gone)continue;if(Math.abs(player.x-d.x)<23&&Math.abs((player.y-25)-d.y)<29)pickup(d)}
  for(let g of gums){if(!g.gone&&Math.abs(player.x-g.x)<21&&Math.abs(player.y-26-g.y)<26){
@@ -1180,7 +1321,7 @@ function update(dt){
    if(e.active){
     e.x-=e.v*dt;updateNpcFx(e);
     // Keep running even after passing the player and crossing the platform edge.
-    let support=surfaceUnder(e.x),targetY=support?support.y:CFG.groundY;
+    let support=surfaceUnder(e.x,e.y),targetY=support?support.y:CFG.groundY;
     e.y+=clamp(targetY-e.y,-310*dt,310*dt);
    }
    if(!e.passed&&!e.hit&&Math.abs(e.x-player.x)<24&&player.y>e.y-e.h+4&&player.y-44<e.y){e.hit=true;hurt('Собака!');if(state!=='playing')return}
@@ -1206,9 +1347,9 @@ function update(dt){
  for(let s of shots){
   if(s.life<=0)continue;s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.type==='fizz')s.vy+=330*dt;
   if(s.type==='pellet'||s.type==='ironE'){if(Math.abs(s.x-player.x)<(s.type==='ironE'?15:12)&&s.y>player.y-43&&s.y<player.y-3){s.life=0;hurt(s.type==='ironE'?'Попали железякой!':'Попали пулькой!');if(state!=='playing')return}continue}
-  if(s.type==='fizz'){let fire=platforms.flatMap(p=>p.stacks).find(o=>o.kind==='fireTire'&&!o.extinguished&&s.x>=o.x-12&&s.x<=o.x+o.w+12&&s.y>=o.y-10&&s.y<=o.baseY+6);if(fire){burstTire(fire);s.life=0;continue}}
+  if(s.type==='fizz'){if(checkTrenchShot(s))continue;let fire=platforms.flatMap(p=>p.stacks).find(o=>o.kind==='fireTire'&&!o.extinguished&&s.x>=o.x-12&&s.x<=o.x+o.w+12&&s.y>=o.y-10&&s.y<=o.baseY+6);if(fire){burstTire(fire);s.life=0;continue}}
   for(let e of enemies){if(!e.dead&&e.type!=='dog'&&Math.abs(e.x-s.x)<e.w/2+8&&s.y>e.y-e.h-9&&s.y<e.y+7){hitEnemy(e,s);break}}
-  let p=surfaceUnder(s.x);if(s.type==='tar'&&p&&s.y>p.y-1){s.life=0;sparkle(s.x,s.y,'#544a3b',5,45)}if(s.type==='fizz'&&p&&s.y>p.y-2){let fire=platforms.flatMap(q=>q.stacks).find(o=>o.kind==='fireTire'&&!o.extinguished&&Math.abs(o.x+o.w/2-s.x)<55&&Math.abs(o.baseY-s.y)<55);if(fire)burstTire(fire);s.life=0;sparkle(s.x,p.y-8,'#fff5d5',32,125);for(let e of enemies)if(!e.dead&&e.type!=='dog'&&Math.abs(e.x-s.x)<74&&Math.abs(e.y-s.y)<85)hitEnemy(e,s)}
+  let p=surfaceUnder(s.x,s.y);if(s.type==='tar'&&p&&s.y>p.y-1){s.life=0;sparkle(s.x,s.y,'#544a3b',5,45)}if(s.type==='fizz'&&p&&s.y>p.y-2){let fire=platforms.flatMap(q=>q.stacks).find(o=>o.kind==='fireTire'&&!o.extinguished&&Math.abs(o.x+o.w/2-s.x)<55&&Math.abs(o.baseY-s.y)<55);if(fire)burstTire(fire);s.life=0;sparkle(s.x,p.y-8,'#fff5d5',32,125);for(let e of enemies)if(!e.dead&&e.type!=='dog'&&Math.abs(e.x-s.x)<74&&Math.abs(e.y-s.y)<85)hitEnemy(e,s)}
  }
  flyingKids=flyingKids.filter(k=>elapsed-k.at<3.6);
  for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;p.life-=dt}
@@ -1393,15 +1534,17 @@ function drawYardEvent(s,viewCam,time){
   if(s.burstAt!==null&&age<.42){c.globalAlpha=1-age/.42;let radius=18+age*100;poly(c,[cx-radius,y-21,cx-radius*.55,y-27,cx-radius*.8,y-51,cx-7,y-42,cx+3,y-66,cx+12,y-43,cx+radius*.8,y-51,cx+radius*.55,y-26,cx+radius,y-21,cx+radius*.40,y-9,cx-radius*.4,y-9],'#ffd67d');ellipse(c,cx,y-24,20+age*42,13+age*29,'#ffe9b0');c.globalAlpha=1}
  }
 }
-function drawTrenchLife(c,a,b,rim,bottom,id,time){
+function drawTrenchLife(c,a,b,rim,bottom,id,time,scene){
  let width=b-a,r=seed(id*711+41),x=a+width*.50,y=bottom-5;let dark='#272b2c',copper='#b67a46';
  for(let k=0;k<4;k++){let from=a+5,to=b-6,cy=bottom-6-k*3;for(let j=0;j<6;j++){let xx=lerp(from,to,j/6),xx2=lerp(from,to,(j+1)/6);line(c,xx,cy+Math.sin(j*1.9+k)*4,xx2,cy+Math.sin((j+1)*1.9+k)*4,k%2?dark:'#4e4437',3);if(k===2)line(c,xx,cy+Math.sin(j*1.9+k)*4-1,xx2,cy+Math.sin((j+1)*1.9+k)*4-1,copper,1)}}
  if(width<62)return;
- let scale=clamp(width/150,.60,.92),first=a+width*.29,second=a+width*.74,fire=a+width*.55;
- function adult(px,coat,pose){c.save();c.translate(px,y);c.scale(scale,scale);let wob=pose==='axe'?Math.sin(time*5+id):Math.sin(time*2.9+id)*.4;box(c,-10,-29,19,17,wear(coat,SEASONS[seasonId].coat));box(c,-9,-41,17,14,'#ba9275');box(c,-11,-43,20,7,'#61544a');box(c,-7,-32,13,5,'#725445');seasonHat(c,0,-38,'#5d655b');line(c,-6,-13,-12,-2,'#3f4948',6);line(c,4,-13,10,-2,'#3c4544',6);box(c,-16,-3,10,4,'#2c3433');box(c,7,-3,10,4,'#2c3433');if(pose==='axe'){let ax=14+wob*10,ay=-24-wob*17;line(c,5,-25,ax,ay,'#b28b6c',4);line(c,ax,ay,ax+8,ay-10,'#77583e',3);box(c,ax+3,ay-13,12,6,'#a5aaa1')}else{line(c,-6,-24,-20,-12+wob*2,'#a77b60',4);line(c,-20,-12+wob*2,-28,-10,'#494c43',2)}c.restore()}
+ let scale=clamp(width/150,.60,.92),first=a+width*.29,second=a+width*.74,fire=a+width*.55,white=!!scene?.white,age=scene?.burstAt==null?999:elapsed-scene.burstAt;
+ function adult(px,coat,pose){c.save();c.translate(px,y);c.scale(scale,scale);let wob=white?0:pose==='axe'?Math.sin(time*5+id):Math.sin(time*2.9+id)*.4;box(c,-10,-29,19,17,white?'#f4f0e2':wear(coat,SEASONS[seasonId].coat));box(c,-9,-41,17,14,white?'#fff5df':'#ba9275');box(c,-11,-43,20,7,white?'#e7e5d8':'#61544a');box(c,-7,-32,13,5,white?'#d8d6ca':'#725445');seasonHat(c,0,-38,white?'#eeeeeb':'#5d655b');line(c,-6,-13,-12,-2,white?'#dbdbd1':'#3f4948',6);line(c,4,-13,10,-2,white?'#e4e3d8':'#3c4544',6);box(c,-16,-3,10,4,white?'#c9ccc4':'#2c3433');box(c,7,-3,10,4,white?'#d5d8cd':'#2c3433');if(white){line(c,-9,-23,-17,-15,'#f2eddb',5);line(c,8,-23,16,-14,'#f2eddb',5);box(c,-4,-36,2,2,'#4e4c49');box(c,4,-36,2,2,'#4e4c49')}else if(pose==='axe'){let ax=14+wob*10,ay=-24-wob*17;line(c,5,-25,ax,ay,'#b28b6c',4);line(c,ax,ay,ax+8,ay-10,'#77583e',3);box(c,ax+3,ay-13,12,6,'#a5aaa1')}else{line(c,-6,-24,-20,-12+wob*2,'#a77b60',4);line(c,-20,-12+wob*2,-28,-10,'#494c43',2)}c.restore()}
  adult(first,'#8e775d','axe');adult(second,'#626f68','fire');
  for(let i=0;i<3;i++){let hh=7+Math.sin(time*9+i*2)*4;poly(c,[fire-6+i*5,y,fire-2+i*5,y-hh,fire+3+i*5,y],'#ec8547')};ellipse(c,fire,y+2,13,3,'#46382b');
- for(let i=0;i<5;i++){let f=mod(time*.6+i*.21,1);c.globalAlpha=(1-f)*.45;ellipse(c,fire+f*10,y-9-f*42,4+f*7,4+f*5,'#4e5048')}c.globalAlpha=1;
+ for(let i=0;i<14;i++){let f=mod(time*.35+i/14,1);c.globalAlpha=(1-f)*.66;ellipse(c,fire+f*24+Math.sin(i*2+f*6)*8,y-10-f*155,5+f*15,4+f*11,'#4e5048')}c.globalAlpha=1;
+ if(age<.85){let f=age/.85,rr=20+f*90;c.globalAlpha=1-f;for(let i=0;i<9;i++){let a=i*6.28/9;ellipse(c,fire+Math.cos(a)*rr*.63,y-20+Math.sin(a)*rr*.45,12+f*16,9+f*13,i%2?'#f8f2de':'#dadfd7')}ellipse(c,fire,y-23,18+f*38,13+f*27,'#fff9e9');c.globalAlpha=1}
+
 }
 const weatherDots=Array.from({length:100},(_,i)=>{let r=seed(i*197+827);return [r()*W,r()*H,r(),r()]});
 function surfaceSeason(c,x,y,w,id,kind){
@@ -1448,13 +1591,34 @@ function render(time){
   let rim=Math.min(prev.y,p.y),bottom=Math.min(H-12,Math.max(prev.y,p.y)+80);
   box(ctx,a,rim,b-a,bottom-rim,'#483f33');poly(ctx,[a,rim,a+18,bottom,b-18,bottom,b,rim,b,bottom+9,a,bottom+9],'#695841');
   box(ctx,a+12,bottom,b-a-24,9,'#35413b');for(let j=0;j<b-a-12;j+=18)box(ctx,a+j+6,bottom-5,8,2,'#99836a');
-  line(ctx,a,rim+2,a+18,bottom,'#b9a17c',3);line(ctx,b,rim+2,b-18,bottom,'#b9a17c',3);drawTrenchLife(ctx,a,b,rim,bottom,p.id,time);
+  line(ctx,a,rim+2,a+18,bottom,'#b9a17c',3);line(ctx,b,rim+2,b-18,bottom,'#b9a17c',3);drawTrenchLife(ctx,a,b,rim,bottom,p.id,time,p.plan.trenchScene);
  }
  for(let g of foundationGroups)drawFoundationGround(g,viewCam,light);
  for(let p of platforms)if(p.kind==='pipe')drawPipeRiser(p,viewCam,light);
- for(let p of platforms){let x=p.x-viewCam;if(x>W||x+p.w<0)continue;ctx.drawImage(seasonalAsset(p.cache),Math.round(x),Math.round(p.y));surfaceSeason(ctx,x,p.y,p.w,p.id,p.kind);if(light.amt>.04)box(ctx,x,p.y,p.w,p.kind==='pipe'?p.pipeStyle.d:p.kind==='foundation'?p.foundationGroup.baseY-p.y:H-p.y,rgba(light.shade,light.amt*.78));
-  let r=seed(p.id+270);if(p.kind!=='pipe'&&p.kind!=='garage'&&p.kind!=='foundation')for(let i=12;i<p.w;i+=16+r()*18){if(seasonId!==0&&r()<.7){let xx=x+i;line(ctx,xx,p.y+1,xx-2,p.y-4-r()*4,'#66854a');line(ctx,xx,p.y+1,xx+3,p.y-3-r()*4,'#91aa57');if(r()<.18)box(ctx,xx+2,p.y-6,2,2,'#f2d785')}}
-  for(let slab of p.stacks){let sx=slab.x-viewCam;if(sx+slab.w<-62||sx>W+62)continue;if(['seesaw','fireTire'].includes(slab.kind)){seasonPaint=false;drawYardEvent(slab,viewCam,time);seasonPaint=true;continue}box(ctx,sx+3,slab.baseY-1,slab.w+3,3,'#364c426b');ctx.drawImage(seasonalAsset(slab.cache),Math.round(sx),Math.round(slab.y));if(!slab.hazard)surfaceSeason(ctx,sx,slab.y,slab.w,slab.id,slab.kind);if(light.amt>.04&&slab.kind!=='valve'&&!slab.hazard)box(ctx,sx,slab.y,slab.w,slab.baseY-slab.y,rgba(light.shade,light.amt*.78))}
+ for(let p of platforms){let x=p.x-viewCam;if(x>W||x+p.w<0)continue;
+  if(p.ruinBack){
+   const q=p.plan.ruinLayout;
+   ctx.drawImage(seasonalAsset(p.ruinBack.cache),Math.round(x),p.ruinBack.top);
+   // A dark open shaft, with ruined support piers behind the playable plane.
+   let pa=x+q.pitStart,pb=x+q.pitEnd;
+   box(ctx,pa,p.y,pb-pa,H-p.y,'#333b38');box(ctx,pa,p.y+5,pb-pa,3,'#454e45');
+   for(let j=pa+28;j<pb-10;j+=92){box(ctx,j,H-19,17,5,'#625f55');box(ctx,j+3,H-13,9,3,'#7c7560')}
+   for(let a of q.decks){for(let dx of [a.offset+12,a.offset+a.width-18]){
+    let xx=x+dx,base=dx>q.pitStart&&dx<q.pitEnd?H-12:p.y;
+    box(ctx,xx,q.up+12,9,base-q.up-12,'#666c63');box(ctx,xx+1,q.up+12,2,base-q.up-12,'#9b9d88');
+    box(ctx,xx-3,q.up+12,15,4,'#aaa99a');
+   }}
+  }
+  ctx.drawImage(seasonalAsset(p.cache),Math.round(x),Math.round(p.y));
+  let ground=[];let left=0;for(let h of p.plan?.floorHoles||[]){if(h.offset>left)ground.push([left,h.offset-left]);left=h.offset+h.width}if(left<p.w)ground.push([left,p.w-left]);
+  for(let [a,w] of ground){surfaceSeason(ctx,x+a,p.y,w,p.id,p.kind);if(light.amt>.04)box(ctx,x+a,p.y,w,p.kind==='pipe'?p.pipeStyle.d:p.kind==='foundation'?p.foundationGroup.baseY-p.y:H-p.y,rgba(light.shade,light.amt*.78))}
+  // Broken slabs mark real lower openings. No invisible grass across a pit.
+  for(let h of p.plan?.floorHoles||[]){let a=x+h.offset,b=a+h.width;for(let j of [a,b]){line(ctx,j,p.y+1,j,p.y+12,'#666f63',2);line(ctx,j,p.y+4,j+(j===a?5:-5),p.y+11,'#899083',2)}}
+  let r=seed(p.id+270);if(p.kind!=='pipe'&&p.kind!=='garage'&&p.kind!=='foundation')for(let i=12;i<p.w;i+=16+r()*18){if(seasonId!==0&&r()<.7&&!(p.plan?.floorHoles||[]).some(h=>i>=h.offset&&i<h.offset+h.width)){let xx=x+i;line(ctx,xx,p.y+1,xx-2,p.y-4-r()*4,'#66854a');line(ctx,xx,p.y+1,xx+3,p.y-3-r()*4,'#91aa57');if(r()<.18)box(ctx,xx+2,p.y-6,2,2,'#f2d785')}}
+  if(p.plan?.ruinLayout){let q=p.plan.ruinLayout,ax=x+q.ascent;box(ctx,ax-11,p.y-40,22,30,'#76664d');line(ctx,ax,p.y-15,ax,p.y-34,'#e5d19c',3);line(ctx,ax,p.y-34,ax-7,p.y-26,'#e5d19c',3);line(ctx,ax,p.y-34,ax+7,p.y-26,'#e5d19c',3)}
+  for(let slab of p.stacks){let sx=slab.x-viewCam;if(sx+slab.w<-62||sx>W+62)continue;if(['seesaw','fireTire'].includes(slab.kind)){seasonPaint=false;drawYardEvent(slab,viewCam,time);seasonPaint=true;continue}box(ctx,sx+3,slab.baseY-1,slab.w+3,3,'#364c426b');ctx.drawImage(slab.kind==='ironFence'?fenceSeasonAsset(slab):seasonalAsset(slab.cache),Math.round(sx),Math.round(slab.y));if(!slab.hazard&&!['dome','ironFence','tireFence'].includes(slab.kind))surfaceSeason(ctx,sx,slab.y,slab.w,slab.id,slab.kind);
+   if(slab.kind==='rebar'){let f=mod(time*.43+slab.id*.13,1);if(f<.21){let xx=sx+slab.w*.5,yy=slab.y+5+(f/.21)*(slab.baseY-slab.y-12);ctx.globalAlpha=Math.sin(f/.21*Math.PI)*.68;line(ctx,xx-3,yy,xx+3,yy,'#fff1c8',1);line(ctx,xx,yy-3,xx,yy+3,'#fff1c8',1);ctx.globalAlpha=1}}
+   if(light.amt>.04&&!['valve','dome','ironFence','tireFence'].includes(slab.kind)&&!slab.hazard)box(ctx,sx,slab.y,slab.w,slab.baseY-slab.y,rgba(light.shade,light.amt*.78))}
  }
  seasonPaint=false;for(let g of gums)if(!g.gone&&g.x-viewCam>-30&&g.x-viewCam<W+30)drawGum(g,time,viewCam);
  for(let d of drops)if(!d.gone&&d.x-cam>-30&&d.x-cam<W+30)drawDrop(d,time);
