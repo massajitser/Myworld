@@ -29,7 +29,7 @@
 <button class="action jump" id="jump"><span class="glyph">⬆</span>ПРЫЖОК<small>Пробел</small></button>
 </div>
 <section class="overlay" id="start">
-<div class="intro"><div class="eyebrow" id="seasonIntro">1997 · v0.19</div><h1>ДВОРЫ<span>90-Х</span></h1><div class="subtitle">До темноты домой не возвращаемся.</div><button class="primary" id="play">ПОБЕЖАЛИ!</button><div class="record" id="startRecord"></div><div class="help" id="offlineStatus" hidden></div><div class="help">Собирай жвачки. Прыгни ещё раз в момент приземления на NPC для усиленного отскока. Перепрыгивай собаку и дворовых соперников. Сторож: два попадания гудроном или один карбид.</div></div>
+<div class="intro"><div class="eyebrow" id="seasonIntro">1997 · v0.20</div><h1>ДВОРЫ<span>90-Х</span></h1><div class="subtitle">До темноты домой не возвращаемся.</div><button class="primary" id="play">ПОБЕЖАЛИ!</button><div class="record" id="startRecord"></div><div class="help" id="offlineStatus" hidden></div><div class="help">Собирай жвачки. Прыгни ещё раз в момент приземления на NPC для усиленного отскока. Перепрыгивай собаку и дворовых соперников. Сторож: два попадания гудроном или один карбид.</div></div>
 </section>
 <section class="overlay" id="paused" hidden><div class="panel"><h2>ПЕРЕДЫШКА</h2><p>Двор подождёт.</p><button class="primary" id="resume">ПРОДОЛЖИТЬ</button><button class="musicToggle" id="musicToggle">МУЗЫКА: ВКЛ</button></div></section>
 <section class="overlay" id="over" hidden><div class="panel"><div class="eyebrow" style="color:#f4c679"><span id="overSeason">ДОМ, ПОДЪЕЗД № 3</span></div><h2>ТЕБЯ МАТЬ ИСКАЛА!</h2><p>«Домой, герой! И коленки помой!»</p><div class="stats"><div><b id="lastDist">0 м</b>дистанция</div><div><b id="lastGums">0</b>жвачек</div></div><div class="record" id="lastCalendar"></div><div class="record bestRun" id="bestRun"></div><button class="primary" id="again">СНОВА ВО ДВОР</button></div></section>
@@ -44,10 +44,10 @@ const mod=(a,b)=>((a%b)+b)%b;
 function seed(n){return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}}
 // Season is a global render state, not a random property of a platform.
 const SEASONS=[
- {name:'ЗИМА',top:[105,154,194],bottom:[221,231,236],tempo:[92,110],coat:'#436b91',trim:'#b5d7ed',hat:'#a33f49'},
- {name:'ВЕСНА',top:[103,159,189],bottom:[211,225,199],tempo:[109,123],coat:'#528a80',trim:'#a7c7a6',hat:'#567968'},
- {name:'ЛЕТО',top:[66,177,218],bottom:[246,237,180],tempo:[121,138],coat:'#f4cb57',trim:'#fff0a1',hat:'#d85e46'},
- {name:'ОСЕНЬ',top:[127,143,161],bottom:[224,195,152],tempo:[101,116],coat:'#b36a3c',trim:'#ead4a6',hat:'#80634b'}
+ {name:'ЗИМА',top:[105,154,194],bottom:[221,231,236],tempo:[100,118],coat:'#436b91',trim:'#b5d7ed',hat:'#a33f49'},
+ {name:'ВЕСНА',top:[103,159,189],bottom:[211,225,199],tempo:[119,135],coat:'#528a80',trim:'#a7c7a6',hat:'#567968'},
+ {name:'ЛЕТО',top:[66,177,218],bottom:[246,237,180],tempo:[136,154],coat:'#f4cb57',trim:'#fff0a1',hat:'#d85e46'},
+ {name:'ОСЕНЬ',top:[127,143,161],bottom:[224,195,152],tempo:[98,112],coat:'#b36a3c',trim:'#ead4a6',hat:'#80634b'}
 ];
 const MONTHS=['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
 const DAYS_PER_MONTH=3;
@@ -232,55 +232,89 @@ function fadeNpcFx(e){let v=npcFxActive.get(e);if(v&&audioCtx)v.gain.gain.setTar
 // Lightweight original procedural soundtrack. One seed per run, independent of
 // the course generator. Four bars of theme, four of development, then loop.
 function composeYardSong(songSeed,style=seasonId){
- let random=seed(songSeed>>>0),pick=a=>a[Math.floor(random()*a.length)],int=(a,b)=>a+Math.floor(random()*(b-a+1));
- let bpm=int(...SEASONS[style].tempo),tonic=pick([45,46,48,50,51,53,55]),scale=pick([
- [[0,2,3,5,7,8,10],[0,2,3,5,7,9,10]],
+ const random=seed(songSeed>>>0),pick=a=>a[Math.floor(random()*a.length)],int=(a,b)=>a+Math.floor(random()*(b-a+1));
+ const bpm=int(...SEASONS[style].tempo),tonic=pick([45,46,48,50,51,53,55]);
+ // Independently generated themes: distinct seasonal harmonic palettes.
+ const scale=pick([
+ [[0,2,3,5,7,9,10],[0,2,3,5,7,8,11]],
  [[0,2,4,5,7,9,11],[0,2,3,5,7,9,10]],
- [[0,2,4,5,7,9,11],[0,2,4,5,7,9,11],[0,2,3,5,7,9,10]],
- [[0,2,3,5,7,8,10],[0,2,3,5,7,9,10]]
+ [[0,2,4,5,7,9,11],[0,2,3,5,7,9,10],[0,2,4,5,7,9,10]],
+ [[0,2,3,5,7,8,10],[0,2,3,5,7,8,11]]
  ][style]);
- let note=(degree,oct=0)=>tonic+scale[mod(degree,7)]+12*Math.floor(degree/7)+12*oct;
- // Functional but varied harmonic motion, not a quotation of any song.
- let weights={0:[2,3,4,5,6],1:[4,3,0],2:[0,3,5,6],3:[0,4,5,6],4:[0,2,5],5:[0,2,3,4],6:[0,3,5]};
- let chords=[0];for(let i=1;i<3;i++)chords.push(pick(weights[chords[i-1]]));chords.push(pick([3,4,6]));
- chords.push(0,chords[1],pick(weights[chords[1]]),pick([0,4,6]));
- let shape=Array.from({length:6},(_,i)=>i===0?pick([0,2,4]):int(-2,3));
- let rhythm=pick([[0,3,6,8,11,14],[0,2,5,8,10,14],[1,4,6,9,12,15],[0,4,7,9,12,14],[0,1,5,7,10,13],[0,4,6,11,13,15],[0,3,7,9,10,14]]);
- let bassRhythm=pick([[0,2,4,6,8,10,12,14],[0,2,4,7,8,10,12,15],[0,3,4,6,8,11,12,14]]);
- let bars=[],swing=random()*.10+.025,texture=pick(["warm","pulse","glass","drive"]),target=int(90,120);
+ const note=(degree,oct=0)=>tonic+scale[mod(degree,7)]+12*Math.floor(degree/7)+12*oct;
+ const rhythm=pick([
+ [[0,3,6,8,12,14],[0,4,6,10,14],[0,2,5,8,11,14]],
+ [[0,2,4,7,8,11,14],[0,3,4,6,8,12,15],[0,2,5,7,10,12,14]],
+ [[0,2,4,6,7,8,11,12,14],[0,1,3,4,7,8,10,12,15],[0,2,3,6,8,9,11,14]],
+ [[0,4,7,10,14],[0,3,6,8,13],[0,6,8,11,14],[0,3,4,8,12]]
+ ][style]);
+ // A sung hook has a coherent contour, repeated rhythm and a deliberate climax.
+ const opening=pick([7,9,11]),direction=style===3?-1:pick([1,1,-1]);
+ const motif=[opening];
+ for(let i=1;i<rhythm.length;i++){
+  let delta=i===1?direction*pick([1,2,3]):pick([-2,-1,-1,1,1,2,3]);
+  let d=motif[i-1]+delta;
+  if(d<5||d>14)d=motif[i-1]-delta;
+  motif.push(Math.max(5,Math.min(14,d)));
+ }
+ const chords=pick([
+ [[0,3,5,4,0,6,3,4],[0,5,2,4,0,3,5,4],[0,6,3,4,5,3,6,4]],
+ [[0,4,5,3,0,2,3,4],[0,2,3,4,5,3,1,4],[0,5,3,4,0,3,2,4]],
+ [[0,4,5,3,0,3,1,4],[0,3,4,0,5,3,2,4],[0,5,3,4,0,2,5,4],[0,2,3,4,5,3,4,4]],
+ [[0,5,3,2,0,5,3,4],[0,3,6,2,5,3,1,4],[0,6,5,4,3,5,6,4]]
+ ][style]);
+ const nearest=(d,root)=>{let ns=[];for(let k=-2;k<=3;k++)for(let j of [0,2,4])ns.push(root+j+7*k);return ns.sort((a,b)=>Math.abs(a-d)-Math.abs(b-d))[0]};
+ const bars=[],swing=style===3?.045:random()*.035,texture=style===3?'warm':style===0?'glass':'drive';
+ const bassRhythm=style===3?[0,4,6,8,12,14]:style===0?[0,2,4,8,10,12,14]:pick([[0,2,4,6,8,10,12,14],[0,2,3,6,8,10,12,15],[0,3,4,6,8,11,12,14]]);
  for(let b=0;b<8;b++){
-  let degree=chords[b],lead=[],answer=[],arp=[];
-  for(let i=0;i<rhythm.length;i++){
-   let step=rhythm[i],d;
-   if(i===0||i===3)d=degree+pick([0,2,4]);else d=degree+shape[i];
-   if(b>=4&&i%3===1)d+=pick([-2,1,2]);
-   if((b===3||b===7)&&i===rhythm.length-1)d=0+pick([0,2,4]);
-   let next=rhythm[i+1]??16;
-   lead.push({step,pitch:note(d,2),length:Math.max(1,next-step-.35),accent:i===0?1:.75});
+  const degree=chords[b],lead=[],answer=[],arp=[];
+  let r=(b===3||b===7)?(style===3?[0,4,9,12]:[0,2,4,7,8,12]):rhythm;
+  for(let i=0;i<r.length;i++){
+   let step=r[i],next=r[i+1]??16, d=motif[i%motif.length];
+   if(b===1)d+=style===3?-1:1;
+   if(b===2)d=motif[(i+1)%motif.length]+(style===3?-1:2);
+   if(b===3||b===7)d=i===r.length-1?(b===7?7:9):motif[i%motif.length]+(b===7?0:1);
+   if(b===5)d+=2;
+   if(b===6)d+=style===3?1:3;
+   // Strong beats rest on harmony; weak beats connect them by scale motion.
+   if(i===0||step===8||i===r.length-1)d=nearest(d,degree);
+   if(d<5)d+=7;if(d>16)d-=7;
+   let p=note(d,1);
+   if(p<64)p+=12;if(p>85)p-=12;
+   lead.push({step,pitch:p,length:Math.max(.7,next-step-(style===3?.12:.35)),accent:i===0||step===8?1:.86});
   }
-  // Development keeps rhythmic identity, adds answers and changes cadences.
-  if(b>=4&&random()<.65)lead=lead.filter((n,i)=>i!==2||random()<.5);
-  let bass=bassRhythm.map((step,i)=>({step,pitch:note(degree+(i===3||i===7?pick([0,4,7]):i===5?pick([0,7]):0),0),length:i===0?1.8:1.55}));
-  let pad=[note(degree,1),note(degree+2,1),note(degree+4,1),note(degree+pick([6,8]),1)];
-  if(b%2===1&&random()<.65)pad[0]+=12;
-  let response=pick([[2,6,10,14],[1,5,9,13],[3,7,12],[2,8,12,15]]);
-  for(let i=0;i<response.length;i++)if(random()<(b>=4?.9:.62))answer.push({step:response[i],pitch:note(degree+pick([0,2,4,6,7]),b>=4?3:2),length:pick([1.2,2.1,2.9])});
-  for(let st of pick([[1,5,9,13],[0,6,10,15],[2,4,8,12]]))arp.push({step:st,pitch:note(degree+pick([0,2,4,7]),1)});
-  bars.push({degree,lead,bass,pad,answer,arp,kicks:pick([[0,6,8,14],[0,4,8,10],[0,8,11,14],[0,3,8,12],[0,7,10,14]]),ghost:b%4===3?pick([10,14,15]):null});
+  const bass=bassRhythm.map((step,i)=>({step,pitch:note(degree+(i===bassRhythm.length-1?pick([4,7]):i%4===2?pick([4,7]):0),0),length:Math.min(style===3?2.8:1.75,(bassRhythm[i+1]??16)-step-.1)}));
+  const pad=[note(degree,1),note(degree+2,1),note(degree+4,1)];
+  if(style===3||style===0)pad.push(note(degree+6,1));
+  const steps=style===2?[1,3,5,7,9,11,13,15]:style===3?[2,6,10,14]:[0,3,6,9,12,15];
+  const order=pick([[0,4,7,2],[0,2,4,7],[4,2,7,0]]);
+  for(let [i,st] of steps.entries())arp.push({step:st,pitch:note(degree+order[(i+b)%4],1)});
+  // A second melodic voice answers the hook, without competing with its register.
+  for(let n of lead.filter((n,i)=>i%2===1&&n.step<14))if(b>=4||b%2===1)answer.push({step:n.step,pitch:n.pitch-12,length:n.length*.9});
+  const kicks=style===3?pick([[0,8,11],[0,6,8],[0,8,14]]):pick([[0,6,8,14],[0,4,8,10],[0,8,11,14],[0,3,8,12],[0,7,10,14]]);
+  bars.push({degree,lead,bass,pad,answer,arp,kicks,ghost:b%4===3?pick([10,14,15]):null});
  }
  let loopSeconds=8*4*60/bpm,lo=Math.ceil(90/loopSeconds),hi=Math.floor(120/loopSeconds);
- return {seed:songSeed>>>0,style,bpm,tonic,scale,bars,swing,texture,changeAfter:clamp(Math.round(target/loopSeconds),lo,hi)};
+ return {seed:songSeed>>>0,style,bpm,tonic,scale,bars,swing,texture,changeAfter:clamp(Math.round(int(90,120)/loopSeconds),lo,hi)};
 }
 const yardMusic=(()=>{
  let song=null,step=0,loops=0,nextAt=0,timer=null,bus=null,noise=null,noiseCtx=null,playing=false,enabled=true;
  const freq=n=>440*Math.pow(2,(n-69)/12);
+ let waveCtx=null,pulseWave=null;
+ function pulse(c){
+  if(waveCtx!==c){waveCtx=c;pulseWave=null}
+  if(!pulseWave&&c.createPeriodicWave){let real=new Float32Array(17),imag=new Float32Array(17);for(let n=1;n<17;n++)imag[n]=2*Math.sin(Math.PI*n*.25)/(Math.PI*n);pulseWave=c.createPeriodicWave(real,imag)}
+  return pulseWave;
+ }
  function getContext(){
   try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});return audioCtx}catch{return null}
  }
- function voice(t,pitch,dur,volume,type='triangle',cutoff=2300,attack=.012,detune=0,pan=0){
+ function voice(t,pitch,dur,volume,type='triangle',cutoff=2300,attack=.012,detune=0,pan=0,express=false){
   const c=audioCtx;if(!bus||!c)return;
   let o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
-  o.type=type;o.frequency.value=freq(pitch);o.detune.value=detune;f.type='lowpass';f.frequency.setValueAtTime(cutoff,t);f.frequency.exponentialRampToValueAtTime(Math.max(120,cutoff*.48),t+dur+.04);f.Q.value=.75;
+  if(type==='pulse'){let w=pulse(c);if(w)o.setPeriodicWave(w);else o.type='square'}else o.type=type;
+  o.frequency.value=freq(pitch);o.detune.value=detune;
+  if(express&&dur>.17){const end=t+dur;for(let v=t+.105;v<end;v+=.04)o.detune.linearRampToValueAtTime(detune+Math.sin((v-t)*Math.PI*12)*13,v);o.detune.linearRampToValueAtTime(detune,end)}f.type='lowpass';f.frequency.setValueAtTime(cutoff,t);f.frequency.exponentialRampToValueAtTime(Math.max(120,cutoff*.48),t+dur+.04);f.Q.value=.75;
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+attack);g.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*.52),t+Math.max(attack+.012,dur*.45));g.gain.exponentialRampToValueAtTime(.0001,t+dur+.045);
   o.connect(f);f.connect(g);let stereo=c.createStereoPanner?c.createStereoPanner():null;if(stereo){stereo.pan.value=pan;g.connect(stereo);stereo.connect(bus)}else g.connect(bus);o.onended=()=>{o.disconnect();f.disconnect();g.disconnect();stereo?.disconnect()};o.start(t);o.stop(t+dur+.06);
  }
@@ -295,19 +329,19 @@ const yardMusic=(()=>{
   g.gain.setValueAtTime(snare?.072:accent?.034:.020,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);source.connect(f);f.connect(g);g.connect(bus);source.onended=()=>{source.disconnect();f.disconnect();g.disconnect()};source.start(t);source.stop(t+dur+.005)
  }
  function schedule(t){
-  let bar=song.bars[Math.floor(step/16)],s=step%16,dt=60/song.bpm/4,barNo=Math.floor(step/16),t0=t+(s%2?dt*song.swing:0),variation=(loops%4),bright=[1900,2600,3700,2300][song.style];
-  for(let n of bar.bass)if(n.step===s){voice(t0,n.pitch,dt*n.length,.066,'sawtooth',760,.008);if(s%4===0)voice(t0,n.pitch-12,dt*n.length,.029,'sine',450,.012)}
-  for(let n of bar.lead)if(n.step===s){let len=dt*n.length,vol=.042*n.accent;
-   voice(t0,n.pitch,len,vol,song.texture==='glass'?'sine':'triangle',bright,.018,-5,-.19);
-   voice(t0,n.pitch,len,vol*.43,song.texture==='drive'?'sawtooth':'square',bright*.66,.013,7,.21);
-   if(s%3!==1)voice(t0+dt*1.5,n.pitch,len*.65,vol*.18,'triangle',bright*.54,.018,0,.42);
+  let bar=song.bars[Math.floor(step/16)],s=step%16,dt=60/song.bpm/4,barNo=Math.floor(step/16),t0=t+(s%2?dt*song.swing:0),variation=(loops%4),bright=[2800,3800,5100,2400][song.style];
+  for(let n of bar.bass)if(n.step===s){voice(t0,n.pitch,dt*n.length,.079,'triangle',1220,.006);voice(t0,n.pitch,dt*n.length,.028,'pulse',1050,.005)}
+  for(let n of bar.lead)if(n.step===s){let len=dt*n.length,vol=.091*n.accent;
+   voice(t0,n.pitch,len,vol,'pulse',bright,.007,0,-.08,true);
+   voice(t0,n.pitch,len,vol*.32,'triangle',bright*.92,.012,4,.13,true);
+   if(n.length>=2)voice(t0+dt*1.5,n.pitch,len*.65,vol*.09,'triangle',bright*.62,.018,0,.4);
   }
-  if(variation!==2||barNo>=4)for(let n of bar.answer)if(n.step===s)voice(t0,n.pitch,dt*n.length,.023, song.texture==='glass'?'triangle':'sine',bright*.82,.017,3,.43);
-  if(variation!==0||barNo>=4)for(let n of bar.arp)if(n.step===s)voice(t0,n.pitch,dt*1.35,.025,'sawtooth',1280,.01,-3,-.44);
-  if(s===0)for(let [i,n] of bar.pad.entries()){voice(t,n,dt*15.3,.014,'triangle',1550,.10,i%2?5:-5,i%2?.28:-.28);if(i<2)voice(t,n,dt*15.1,.008,'sawtooth',850,.13,i%2?-6:6)}
+  if(variation!==2||barNo>=4)for(let n of bar.answer)if(n.step===s)voice(t0,n.pitch,dt*n.length,.027,'pulse',bright*.70,.011,3,.32);
+  for(let n of bar.arp)if(n.step===s)voice(t0,n.pitch,dt*(song.style===3?2.0:1.15),.026,song.style===3?'triangle':'pulse',1800,.009,-3,-.38);
+  if(s===0)for(let [i,n] of bar.pad.entries())voice(t,n,dt*15.25,song.style===3?.014:.009,'triangle',1350,.095,i%2?5:-5,i%2?.28:-.28);
   if(bar.kicks.includes(s))kick(t);
   if(s===4||s===12)percussion(t,true);
-  if(s%2===0||variation===3&&s%4===3)percussion(t0,false,s%4===2);
+  if(s%2===0||song.style===2&&s%4===3||variation===3&&s%4===3)percussion(t0,false,s%4===2);
   if(s===bar.ghost)percussion(t0,true,false);
   step++;if(step===128){step=0;loops++;if(loops>=song.changeAfter){song=composeYardSong((song.seed*1664525+1013904223)>>>0,song.style);loops=0}}
  }
@@ -324,7 +358,7 @@ const yardMusic=(()=>{
  function activate(){
   stopBus();if(!playing||muted||!enabled||!song)return;
   let c=getContext();if(!c)return;
-  bus=c.createGain();bus.gain.value=.56;bus.connect(c.destination);nextAt=c.currentTime+.06;tick();timer=setInterval(tick,55)
+  bus=c.createGain();bus.gain.value=.53;bus.connect(c.destination);nextAt=c.currentTime+.06;tick();timer=setInterval(tick,55)
  }
  return {
   start(s){song=composeYardSong(s>>>0);step=0;loops=0;playing=true;activate()},
@@ -857,7 +891,7 @@ function reset(intro=false,testSeed=null){
  platforms=[];enemies=[];drops=[];gums=[];shots=[];particles=[];floating=[];foundationGroups=[];runSeed=0;routeQueue=[];routeBag=[];lastChunk=-1;chunkSerial=0;
  layoutSeed=testSeed===null?(Math.random()*4294967296)>>>0:testSeed>>>0;layoutRand=seed(layoutSeed);
  let calRand=seed((layoutSeed^0xeac49837)>>>0);let chosen=Math.floor(calRand()*4);startMonth=[[11,0,1],[2,3,4],[5,6,7],[8,9,10]][chosen][Math.floor(calRand()*3)];daySeconds=24+calRand()*4;weatherSeed=(calRand()*4294967296)>>>0;seasonId=seasonForMonth(startMonth);
- $('seasonIntro').textContent=calendarLabel(calendarAt(0))+' · v0.19';planShout();
+ $('seasonIntro').textContent=calendarLabel(calendarAt(0))+' · v0.20';planShout();
  nextNpcX=720;nextDogX=R(900,1550);nextTarX=R(5400,8700);nextCarbideX=R(6900,10500);nextBottleX=R(9000,12300);nextPlantX=R(5700,9600);nextLootX=R(4860,5880);firstCarbide=true;lastGuardCycle=-1;
  let L=reach(CFG.startSpeed),firstKind=choice(['concrete','concrete','garage']),firstY=firstKind==='garage'?308:319;
  player={x:132,y:firstY,vy:0,grounded:true,duck:false,invuln:0,run:0,chew:0,stompAt:-99,stompBoosted:true};
